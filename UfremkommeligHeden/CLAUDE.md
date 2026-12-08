@@ -38,7 +38,7 @@ scener — ikke C#-koden.
 
 ## XR-opsætning
 
-Migreret til **OpenXR** 24. nov 2026 (commit `81434ad`). Tidligere kørte både
+Migreret til **OpenXR** 24. nov 2026. Tidligere kørte både
 Standalone og Android på Oculus-loaderen, mens OpenXR-pakken lå installeret
 men ubrugt — en halvfærdig migrering.
 
@@ -70,7 +70,7 @@ pladsen, kommer headsettet ind gennem SteamVR, og enhedsnavnene i
 `.ai/xr-runtime.txt` ser anderledes ud.
 
 
-### Crest-fælden (løst 8. dec 2026, commit `b3032f6`)
+### Crest-fælden (løst 8. dec 2026)
 
 Crest ocean-pakken leverer sin **egen** `Assets/crest/Assets/XR/`-mappe med sit
 eget `XRGeneralSettings` (guid `5fe11849…`). Den var registreret som projektets
@@ -122,8 +122,26 @@ starte Unity** — den kører i en isoleret Linux-VM uden adgang til Windows.
 | `.ai/xr-runtime.txt` | Hvilken loader der **faktisk** startede, og hvilke XR-enheder der melder sig ind. Skrives automatisk ~2 sek. efter Play |
 | `.ai/scene-<navn>.txt` | Scenehierarki med komponenter. **Markerer manglende scripts.** Skrives automatisk når du gemmer en scene |
 
-Menu i Unity: **Tools → AI →** (status, XR-rapport, dump åbne scener,
-dump valgte objekt).
+| `.ai/audit-missing-scripts.txt` | Alle brudte script-referencer i **alle** scener og prefabs, med objektnavn. Køres manuelt |
+| `.ai/audit-unused.txt` | Hvad i `Assets` ingen build-scene afhænger af, opgjort pr. mappe i MB. Køres manuelt |
+| `.ai/object-<navn>.txt` | Ét objekt med fuldt hierarki **og Inspector-værdier**. Køres manuelt på det valgte objekt |
+
+Menu i Unity: **Tools → AI →** status, XR-rapport, dump åbne scener,
+dump valgte objekt (med værdier), og **Audit →** manglende scripts /
+ubrugte assets / begge.
+
+### Om de to audits
+
+`Manglende scripts` læser scene- og prefab-YAML som tekst i stedet for at
+åbne scenerne — hurtigere, og det rører ikke den scene du har åben. En
+komponent regnes som brudt hvis dens `m_Script`-GUID ikke kan slås op i
+AssetDatabase. Det er det klassiske brud efter en pakkeopgradering:
+objektet ligger der, men gør ingenting.
+
+`Ubrugte assets` følger afhængigheder fra de scener der står i Build
+Settings. Alt under `Resources/` og `StreamingAssets/` er udeladt, fordi
+det loades ved navn og derfor ikke kan spores statisk. Listen er en
+**pejling, ikke en sletteliste**.
 
 ### Arbejdsgang
 

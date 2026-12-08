@@ -73,7 +73,7 @@ namespace HKI.AiBridge
 
             foreach (var d in devices)
             {
-                var key = d.name ?? "(uden navn)";
+                var key = (d.name ?? "(uden navn)") + "  | " + d.characteristics;
                 _seen[key] = "producent: " + d.manufacturer + "   gyldig: " + d.isValid +
                              "   karakteristika: " + d.characteristics;
             }
@@ -92,7 +92,7 @@ namespace HKI.AiBridge
             sb.Append("target:     ").Append(EditorUserBuildSettings.activeBuildTarget).Append('\n');
             sb.Append('\n');
 
-            sb.Append("== XRSettings ==\n");
+            sb.Append("== XRSettings (sidste stikproeve - se tidslinjen for forloebet) ==\n");
             sb.Append("  enabled:        ").Append(XRSettings.enabled).Append('\n');
             sb.Append("  isDeviceActive: ").Append(XRSettings.isDeviceActive).Append('\n');
             try
