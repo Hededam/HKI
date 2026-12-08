@@ -41,15 +41,10 @@ EditorBuildSettings:
   m_configObjects:
     Unity.XR.Oculus.Settings: {fileID: 11400000, guid: 6b5777c8442c2a543bc8ce750ba6ffcc,
       type: 2}
-    Unity.XR.OpenVR.Settings: {fileID: 11400000, guid: 2ec24d39f7b5ac84aad7e5df7b4fd3ea,
-      type: 2}
-    WebXR.Settings: {fileID: 11400000, guid: fe9659bb224bb054bb1dbca065d1d318, type: 2}
     com.unity.input.settings: {fileID: 11400000, guid: 7c0d65f8139523c47a3ac0b1587ccdf6,
       type: 2}
-    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 5fe1184993f1e460f934e68a989b0762,
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: ff6f3e5ef699e274ca62916806a610c6,
       type: 2}
     com.unity.xr.openxr.settings4: {fileID: 11400000, guid: efbc65f553411c04fbaa8beca48444dd,
-      type: 2}
-    xr.sdk.mock-hmd.settings: {fileID: 11400000, guid: 2ae0a4a226e8d9e4aba56d1e2eb3977b,
       type: 2}
   m_UseUCBPForAssetBundles: 0

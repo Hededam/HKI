@@ -1,0 +1,82 @@
+# ---------------------------------------------------------------
+# Unity - genereret indhold (kan altid bygges igen)
+# ---------------------------------------------------------------
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+*_BurstDebugInformation_DoNotShip/
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+
+# IDE / build-artefakter
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vsconfig
+.vs/
+.idea/
+
+# Byggede spil
+*.apk
+*.aab
+*.unitypackage
+crashlytics-build.properties
+sysinfo.txt
+
+# ---------------------------------------------------------------
+# Assets: vi sporer KUN det håndskrevne.
+#
+# De store Asset Store-mapper (Models, Procedural Worlds,
+# InfinityPBR, BNG Framework, Blaze AI, crest, MapMagic, AZURE
+# Nature, Audio, Textures osv.) fylder tilsammen ~6,3 GB og kan
+# hentes igen fra Asset Store. De ville gøre repoet ubrugeligt
+# på GitHub.
+#
+# Vil du have en mappe med alligevel, tilføj en linje:
+#     !/Assets/MappensNavn/
+# ---------------------------------------------------------------
+/Assets/*
+
+!/Assets/Scenes/
+!/Assets/Scripts/
+!/Assets/Prefabs/
+!/Assets/XR/
+!/Assets/XRI/
+!/Assets/Resources/
+!/Assets/Animationer/
+!/Assets/Tiles/
+!/Assets/Sprites/
+!/Assets/Decals/
+!/Assets/school/
+!/Assets/Editor/
+
+# Løse filer i Assets-roden
+!/Assets/*.cs
+!/Assets/*.meta
+!/Assets/*.asset
+!/Assets/*.mat
+!/Assets/*.prefab
+!/Assets/*.unity
+!/Assets/*.fbx
+
+# AI-broens output (genereres af Unity)
+/.ai/
+
+# Unity performance testing framework (genereres)
+/Assets/Resources/PerformanceTestRun*.json
+/Assets/Resources/PerformanceTestRun*.json.meta
