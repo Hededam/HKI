@@ -234,6 +234,39 @@ det loades ved navn og derfor ikke kan spores statisk. Listen er en
 - Scener er op til 14 MB. Læs `.ai/scene-<navn>.txt` i stedet for YAML.
 - Commit før hvert større indgreb.
 
+## Scener på pause, og hvad der er dødt
+
+Flere scener er **bevidst lukket af**, så man ikke havner i dem ved et uheld.
+De tilsvarende knapper på klipbordet (`DebugMenu`) er slået inaktive —
+`Button (EdderkoppeLand)`, `Button (Swarm)`, `Button (Matmatik)`. En grå knap
+dér betyder altså "sat på pause", ikke "i stykker".
+
+**EdderkoppeLand** er et projekt på pause som skal tages op igen. Scenen er
+til at arbejde med fobier: man kan skrue op for hvor mange edderkopper der
+kravler rundt. Den har ét brudt script, tilføjet på en instans af
+`Assets/Models/Hede-modeller/Ramme3-3.fbx`. Guid'et `43f86b14…` findes
+**ikke** i git-historikken, så komponenten skal skrives om fra bunden — den
+kan ikke hentes frem. Scenen er i Build Settings.
+
+**Dødt med vilje — gendan ikke:**
+
+- **Pac-Man** (`Ghost_Base`, `Pellet`, `Power_Pellet`). En elevs 2D-spil som
+  aldrig lykkedes at portere ind. Alle otte scripts (`Ghost`, `GhostChase`,
+  `GhostScatter`, `GhostFrightened`, `GhostHome`, `GhostEyes`, `Pellet`,
+  `PowerPellet`) ligger i historikken, og der har ligget et separat
+  `Pacman Project/` i repoet. Besluttet 9. dec 2026 at lade det ligge.
+- **Computerpulten** (`CumputerPult3.prefab`). Den gamle måde at skifte scene
+  på: gå hen til pulten, vælg scene, tryk. Opgivet fordi man ikke kunne tage
+  objekter med sig, og scripts skulle skrives om ved hver ændring.
+  Klipbordet i venstre hånd er efterfølgeren. Dens brudte reference peger på
+  `a0baab2f…`, som engang var `MainMusicHede.cs`; den fil findes stadig, men
+  har i dag guid `444cafa8…`. **Et guid kan skifte** hvis en fil flyttes
+  eller får sin `.meta` genskabt uden for Unity — og så brækker alle
+  referencer til den lydløst.
+
+De tre brud i `school/DemoScene` (`PP`, `Camera`) kommer fra en fjernet
+pakke, formentlig Post Processing v2, og findes ikke i historikken.
+
 ## Åbne beslutninger
 
 ### Built-in → URP
