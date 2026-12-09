@@ -21,6 +21,48 @@ To scener kører samtidigt, additivt:
 Konsekvens: **antag aldrig at en scene kører alene.** Et script der leder
 efter player i sin egen scene er forkert; den ligger i baggrundsscenen.
 
+### Player-rigs
+
+Der findes **to** rigs i brug, og en håndfuld gamle:
+
+| Rig | Hvor | Rolle |
+|---|---|---|
+| `Assets/Prefabs/PlayerRIG.prefab` | instantieret i `TheBackgroundScene` | Hovedrigget |
+| rig bygget direkte i `Assets/Scenes/Himlen.unity` | kun den scene | Bevidst begrænset — se nedenfor |
+
+`XR Rig Rigidbody.prefab`, `… 1`, `… -op`, `… - old` og
+`… -DenJegBruger` er **gamle**. Ingen af dem bruges i nogen scene — heller
+ikke den der hedder `DenJegBruger`, trods navnet.
+
+**Himlen er ikke en almindelig bane.** Man kommer dertil når spillerens
+**Life** eller **Time** rammer nul, og dér skriver man sit navn på et
+scorebord. Rigget er med vilje begrænset: `JumpInput` og `SprintInput` står
+på `None`, og det skal de blive. **Kør ikke `Tools → AI → Opsætning` i den
+scene** — den ville give hop og løb til et rig der ikke skal have det.
+Rigget viser heller ingen hænder, så dets `DebugMenu` er usynligt uanset om
+det står aktivt. Det skal altså ikke "rettes".
+
+Spillerens status vises på et armbånd på venstre håndled,
+`LeftController/Data bracelet/bracelet.001`, med `FPSText`, `TimeText`,
+`XpText` og `LifeText` — altså Tid, XP og Live.
+
+**Fælde:** `PlayerRIG` er en *prefab-instans* i `TheBackgroundScene`. En
+instans gemmer ikke sit navn som `m_Name` i scenens YAML, så et grep efter
+`m_Name: PlayerRIG` finder ingenting, og scenen ser ud til kun at have syv
+objekter. Søg efter prefab'ens GUID `1b4e8d42157e67945a94f0149eb3084d` i
+stedet. Scenen har 84 overrides på instansen, heraf fem `m_IsActive`.
+
+Begge rigs bruger BNG's `SmoothLocomotion`. Hop og løb læses derfra: den
+tjekker først listen `JumpInput`/`SprintInput` af `ControllerBinding` og
+falder derefter tilbage på `JumpAction`/`SprintAction` fra
+`VRIF Default Input Actions`. Listen vinder, så den er det enkle sted at
+binde knapper.
+
+`Tools → AI → Opsætning` sætter hop på B og løb på A, og kobler klipbordet
+(`DebugMenu`) til menu-knappen via BNG's `ToggleActiveOnInputAction`.
+Punkt 1–3 arbejder på prefab'en, punkt 4 på den åbne scene — brug punkt 4
+til Himlen.
+
 ## Frameworks
 
 Projektet har tre VR-interaktionsstakke liggende. Status:
@@ -96,6 +138,27 @@ grep -n "guid: ff6f3e5ef699e274ca62916806a610c6" ProjectSettings/ProjectSettings
 
 Crests filer er med vilje urørte — de ligger uden for git og kan ikke rulles
 tilbage. Det er pegepindene der rettes, ikke pakken.
+
+### Kontrolnavne skiftede med OpenXR
+
+Det gamle Oculus XR-plugin og OpenXR navngiver controller-knapperne
+forskelligt. Bindings skrevet mod Oculus-layoutet holder op med at virke
+efter migreringen, **uden fejl i konsollen** — actionen fyrer bare aldrig.
+
+Fundet 9. dec 2026: `XR LeftHand/Menu` i `VRIF Default Input Actions` var
+bundet til `<XRController>{LeftHand}/start`. OpenXR's Touch-profil
+(`OculusTouchControllerProfile.cs` i pakken) udstiller knappen som
+**`menu`**. Der er nu bindings til begge, så den virker uanset loader.
+
+Mistænker du en død knap: slå kontrolnavnene op i
+`Library/PackageCache/com.unity.xr.openxr@*/Runtime/Features/Interactions/`.
+Profilen lister sine controls med `name = "..."`.
+
+Knapperne læses to steder uafhængigt af hinanden: BNG's egne
+`ControllerBinding`-lister (`JumpInput`, `SprintInput`) går gennem
+`InputBridge` og er **upåvirkede** af dette, mens `InputActionReference`-felter
+går gennem bindings og er sårbare. Derfor virkede hop og løb med det samme,
+mens klipbordet ikke gjorde.
 
 ## Git
 
