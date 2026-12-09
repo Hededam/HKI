@@ -6,6 +6,33 @@ ligge medmindre der er en grund.
 
 **Unity 6000.3.11f1** (Unity 6.3), installeret i `C:/Program Files/Unity/Hub/Editor/`.
 
+## Hvad projektet er
+
+Mads underviste i 3D og gamedesign. UfremkommeligHeden er halvt hans eget
+legeprojekt og halvt **et sted hvor eleverne kunne vise de 3D-assets de
+lavede** — en udstillingsverden i VR, ikke et spil der skal udgives.
+
+`TutorialScenen` er centralen. Derfra rejser man til de andre verdener via
+klipbordet i venstre hånd. På armbåndet har man **Tid** og **XP**, som man
+får mere af ved at gøre ting; løber Tid eller Live ud, havner man i `Himlen`
+og skriver sit navn på et scorebord.
+
+| Scene | Hvad den er |
+|---|---|
+| `TutorialScenen` | Centralen, og udstilling af elevassets |
+| `LowPolyLand`, `OliverB` | Steder hvor elevernes assets lå |
+| `Akselsverden` | Jetpack-flyvespil på en ø bygget med Gaia |
+| `JumpingScene` | Parkourbane lavet af en elev |
+| `Swarm` | Forsøg på en wave shooter |
+| `RollMyBall` | Spilleren bliver en kugle der ruller ned ad en rampe og samler point |
+| `EdderkoppeLand` | Arbejde med fobier, justerbart antal edderkopper |
+| `Himlen` | Scorebord når Tid eller Live rammer nul |
+
+**Konsekvens for al rådgivning:** scenerne er *bevidst* forskellige i stil,
+fordi de rummer forskellige elevers arbejde. Et forslag om at ensrette
+kunststilen arbejder imod projektets formål. Det samme gælder forslag om at
+skære scener væk — flere af dem er elevarbejde.
+
 ## Arkitektur
 
 To scener kører samtidigt, additivt:
@@ -241,6 +268,27 @@ De tilsvarende knapper på klipbordet (`DebugMenu`) er slået inaktive —
 `Button (EdderkoppeLand)`, `Button (Swarm)`, `Button (Matmatik)`. En grå knap
 dér betyder altså "sat på pause", ikke "i stykker".
 
+**EdderkoppeLand bygges om forfra.** Besluttet 9. dec 2026 efter et forsøg
+på at lappe den. Hvad vi nåede at finde ud af, så næste forsøg ikke starter
+forfra:
+
+- NavMesh'en er **i orden**: fladen er bagt (`NavMesh-Navigation.asset`,
+  3,4 MB), Terrain har en NavMeshModifier og er med i baken, og alle 26
+  agenter har samme agent-type som fladen (0, Humanoid). `m_CollectObjects`
+  står på "Marked With Modifier", så kun objekter med en NavMeshModifier
+  kommer med — det er de 215 i scenen.
+- Der var **ingen scripts i scenen**. En NavMeshAgent uden destination står
+  stille; det var derfor de ikke bevægede sig.
+- **Ingen af de 26 edderkopper har en Animator.** De ni i scenen hører til
+  spillerens hænder (BNG). Derfor gled de hen over jorden.
+- Da de fik Animator og `Spider 1.controller` på, gik de **sidelæns med fuld
+  fart**. Modellens fremad-akse flugter ikke med agentens bevægelsesretning —
+  et spørgsmål om FBX-import, rotation og avatar, ikke om navigation.
+
+`Assets/Scripts/EdderkoppeWander.cs` og `EdderkoppeAnimation.cs` ligger klar
+og er uafhængige af scenen. `Tools → AI → Opsætning → 5` og `6` sætter dem på
+alle NavMeshAgents i den åbne scene.
+
 **EdderkoppeLand** er et projekt på pause som skal tages op igen. Scenen er
 til at arbejde med fobier: man kan skrue op for hvor mange edderkopper der
 kravler rundt. Den har ét brudt script, tilføjet på en instans af
@@ -267,7 +315,71 @@ kan ikke hentes frem. Scenen er i Build Settings.
 De tre brud i `school/DemoScene` (`PP`, `Camera`) kommer fra en fjernet
 pakke, formentlig Post Processing v2, og findes ikke i historikken.
 
+## Galleriet
+
+Elevernes modeller ligger i `Assets/Models`, 161 stk., mange i undermapper
+opkaldt efter eleven. Omkring 40 procent bliver ikke brugt af nogen scene —
+ikke fordi de er dårlige, men fordi det koster en aften at stille hver enkelt
+op i hånden. `Assets/Editor/Galleri/GalleriBygger.cs` gør det til ét klik.
+
+**Byg udstilling af valgt mappe** — vælg en mappe i Project-vinduet. Pr. model
+laves en sokkel (Cube, 0,8 × 0,9 × 0,8), modellen instantieres, skaleres så
+største mål bliver 1 m, og sættes oven på soklen ud fra sine renderer-bounds.
+Nameplate via TextMeshPro. 6 pr. række, 2 m mellemrum. Alt kan fortrydes med
+Ctrl+Z.
+
+**Gør valgt udstilling gribbar** — eftermontering på en udstilling der allerede
+står og måske er flyttet på plads i hånden. Vælg udstillingens rod-objekt.
+Parrer `Sokkel - <navn>` med `<navn>` og springer modeller over der allerede
+har en Grabbable.
+
+### Grib og sæt tilbage
+
+Samme mekanik som spillerens inventory-bælte, altså BNG:
+
+- **Modellen** får BoxCollider (fra de beregnede bounds, omregnet til
+  lokalrum), Rigidbody og `BNG.Grabbable`.
+- **Soklen** får et søskende-objekt `Snap` med trigger-BoxCollider,
+  `BNG.GrabbablesInTrigger` og `BNG.SnapZone`. `StartingItem` peger på
+  modellens Grabbable.
+- `ScaleItem = 1` er vigtigt. SnapZone skalerer det holdte objekt til
+  `OriginalScale * ScaleItem`, og `OriginalScale` læses fra transformen ved
+  opstart — derfor overlever vores normalisering kun med 1. En enkelt model
+  kan få en anden størrelse i zonen med en `SnapZoneScale`-komponent.
+- `SnapZone` har **ingen** `[RequireComponent]` på `GrabbablesInTrigger`, men
+  `Start()` henter den med `GetComponent`. Den skal sættes på eksplicit, ellers
+  virker zonen ikke.
+- `CanSwapItem` er sand, så enhver model kan stilles på enhver sokkel. Det er
+  med vilje — eleverne skal kunne bytte om.
+
+`Assets/Scripts/GalleriGenstand.cs` er sikkerhedslinen. I et rum med elever
+bliver ting tabt. Falder en model gennem gulvet eller triller den væk, kan den
+ikke sættes tilbage, og soklen står tom resten af timen. Scriptet henter den
+hjem — ind i sin egen SnapZone hvis den er fri, ellers til stedet den stod.
+Det gør intet, så længe modellen holdes eller står i en zone.
+`HentHjemEfterSekunder` er 0 (slået fra) som standard; sæt den hvis modeller
+skal samle sig selv op fra gulvet.
+
+Editor-scripts i dette projekt bruger `FindType(...)` + `SerializedObject` i
+stedet for direkte referencer til BNG. Det betyder at værktøjet ikke kan
+brække kompileringen hvis en pakke mangler eller flytter sig.
+
 ## Åbne beslutninger
+
+### A* Pathfinding Project Pro
+
+Mads **ejer** den, men den er ikke hentet ned (udgiver: Aron Granberg; ikke i
+Asset Store-cachen på hjemmemaskinen pr. 9. dec 2026). Kandidat til
+EdderkoppeLand hvis antallet af edderkopper skal skrues markant op — A\*
+håndterer mange agenter og indbyrdes undvigelse bedre end Unitys NavMesh.
+Med de nuværende 26 agenter er der ingen grund til at skifte.
+
+### Næste skridt: gennemgang af assets
+
+Aftalt 9. dec 2026: når katalogisering og oprydning er færdig, sender Mads en
+liste over sine assets, og vi brainstormer hvad der skal bygges videre på.
+Audit-rapporterne i `.ai/` er et godt udgangspunkt — særligt
+`audit-unused.txt`, som viser at Blaze AI (281 MB) slet ikke er i brug.
 
 ### Built-in → URP
 
