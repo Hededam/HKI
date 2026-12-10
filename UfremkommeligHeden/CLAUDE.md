@@ -352,6 +352,82 @@ Samme mekanik som spillerens inventory-bælte, altså BNG:
 - `CanSwapItem` er sand, så enhver model kan stilles på enhver sokkel. Det er
   med vilje — eleverne skal kunne bytte om.
 
+**Udstillingsstykker simuleres ikke, og det er ikke til diskussion.**
+Modellen er kinematisk, uden tyngdekraft, og dens Grabbable staar paa
+`GrabPhysics: 1` (`Kinematic`). Samme opsaetning som de fungerende
+`GrabbableBallArm`-objekter i TutorialScenen.
+
+Grunden: en importeret FBX kan have hundredvis af dele og dermed hundredvis
+af `MeshCollider`s. `maze.fbx` i Patrik-mappen har 407 renderere. Laegger man
+én `Rigidbody` paa roden, bliver det ÉT fysiklegeme med hundredvis af
+kontaktpunkter, der falder ned paa soklen. PhysX bruger al tiden paa at loese
+dem, appen leverer ikke frames, og kompositoren viser et frosset billede som
+den reprojicerer - hvilket ser ud som om oejnene er byttet om.
+
+**Frysningen er IKKE loest (10. dec 2026).** Udelukket med maalinger og
+tests: trekantantal (inuk 3.620 virker, Patrik 56.237 froes), teksturer
+(Oliver noha har nul teksturer og froes), Single Pass Instanced, graphics-API
+(D3D11), OpenXR-runtime (Oculus 1.210.0), to rigs, Run In Background, og
+**hele grib-opsaetningen** - Patrik froes ogsaa med grib slaaet fra, altsaa
+uden Rigidbody, Grabbable, SnapZone og trigger. Ogsaa udelukket: collidere
+(elevmodellerne har 0, maalt) og animationer (Oliver noha har nul AnimCurve,
+AnimationStack og Deformer i FBX'erne, og fryser alligevel), og draw calls
+(Oliver noha har 23 renderere i alt og fryser; Patrik har 419).
+
+Det foerste reelle spor kom da brugeren bemaerkede at scenen KOERTE, og at
+det var selve grebet der laggede. Se afsnittet om maalestok nedenfor. Tilbage staar soklerne,
+model-instanserne, navneskiltene og renderingen. Naeste skridt: maal
+Oliver noha (seks smaa props, nul teksturer, fryser) mod inuk (fem smaa
+props, virker), og afproev i Game view uden headset for at se om det
+overhovedet er VR-specifikt.
+
+**Det ligner et stereo-problem og er det ikke.** Jeg brugte en halv formiddag
+paa Single Pass Instanced, graphics-API og OpenXR-runtime, foer tallene viste
+at det var fysikken. Maal altid med
+`Tools -> AI -> Galleri -> Maal vaegten af valgt mappe` foerst: kig paa
+**renderere og collidere**, ikke paa trekanter. inuk har 3.620 trekanter og
+én renderer pr. model og virker; Patrik har 56.237 trekanter og 419 renderere
+og froes. Trekantantallet sagde intet.
+
+**Skaleringen maa ALDRIG ligge paa det objekt haanden haegter sig i.**
+Elevmodellerne er bygget i vildt forskellige maalestokke: `Big ass sword`
+maaler 0,01 enheder og skal 100x op, `obelisk` maaler 18 og skal ned, og
+`black box` har bounds paa nul. Normaliserer man ved at skalere selve
+modellens rod, foelger haandmodellen med op i 100x stoerrelse, fordi BNG's
+`Grabbable` har `ParentHandModel = true` som standard. Symptomet er at
+scenen koerer fint, men alt lagger voldsomt i det oejeblik man griber.
+
+Derfor: hver genstand ligger i en VAERT med skala 1. Rigidbody, Grabbable,
+collider og `ReturnToSnapZone` sidder paa vaerten, hvor én enhed er én meter.
+Modellen er et barn der skaleres. Soklens zone ligger samme sted som vaerten,
+saa genstanden snapper tilbage til noejagtigt sin egen plads. Saet ogsaa
+`ParentHandModel: 0` paa vaertens Grabbable, ikke kun paa zonens.
+
+**Zonens egen Grabbable har to ikke-indlysende indstillinger.** Begge er
+afledt af `HolsterRight (1).prefab`, som virker:
+
+- `GrabPhysics: 2` (`None`). Standarden er `Velocity`, som kraever en
+  Rigidbody — og `Grabbable` leder baade paa sig selv OG paa foraelderen
+  (`Grabbable.cs` 483-491). Har ingen af dem en, bliver `rigid` null, og
+  `setupVelocityGrab` kaster paa `rigid.useGravity`. Udleveringen naas
+  aldrig, og haanden saetter sig fast paa en sokkel der ikke kan flytte sig.
+  Hylsteret slap kun for det, fordi det sidder under rigget, som HAR en
+  Rigidbody.
+- `ParentHandModel: 0`. Standarden er `true`, og saa foraeldres
+  haandmodellen til soklen. Zonen slippes igen med
+  `DropItem(..., resetParent: false)`, saa handsken bliver haengende i
+  luften praecis hvor man greb.
+
+**Editor-vaerktoejer skal bruge `Undo.AddComponent`, ikke `AddComponent`,**
+og registrere nye objekter med `Undo.RegisterCreatedObjectUndo` STRAKS efter
+`new GameObject`. Gjorde man det til sidst, kunne et Ctrl+Z efterlade et tomt
+GameObject uden komponenter. Det stod i scenen som `Snap - pirate ship` uden
+en eneste komponent, og snapzonerne virkede derfor ikke.
+
+**Byg-loekker skal have try/catch pr. element.** En exception midt i loekken
+afbroed hele koerslen, saa kun den foerste model blev placeret - og
+`Report()` blev aldrig naaet, saa der var ingen log at finde aarsagen i.
+
 `Assets/Scripts/GalleriGenstand.cs` er sikkerhedslinen. I et rum med elever
 bliver ting tabt. Falder en model gennem gulvet eller triller den væk, kan den
 ikke sættes tilbage, og soklen står tom resten af timen. Scriptet henter den
@@ -363,6 +439,27 @@ skal samle sig selv op fra gulvet.
 Editor-scripts i dette projekt bruger `FindType(...)` + `SerializedObject` i
 stedet for direkte referencer til BNG. Det betyder at værktøjet ikke kan
 brække kompileringen hvis en pakke mangler eller flytter sig.
+
+### Faelder i vaerktoejerne (laert 10. dec 2026)
+
+**Tidsstempler paa mounten lyver.** `stat` i containeren giver andre tider for
+Unity-skrevne filer end Unity selv. Det fik mig til at tro at Unity ikke havde
+kompileret, og give raad ud fra en 30 minutter gammel log. Laes altid tiden
+*inde i* filen: `.ai/compile.log` starter med `HH:MM:SS compile startet`,
+`.ai/status.txt` og `.ai/xr-runtime.txt` har deres egen foerste linje.
+Unitys ur laa ca. 1 time foran containerens.
+
+**Unity kompilerer ikke med det samme.** Der gik otte minutter fra en filaendring
+til kompilering. Tjek loggens egen tid mod hvornaar aendringen blev skrevet,
+foer en test tolkes som en fejl i koden.
+
+**GUID-indekset skal daekke Packages.** Et indeks bygget af `Assets/` alene
+meldte min helt nye `SnapZoneUdtag` som "manglende script". Et indeks er ogsaa
+aldrig nyere end da det blev bygget - genbyg det efter nye filer.
+
+**compile.log viser kun seneste kompilering.** `OnCompileStarted` afkorter
+filen. Advarsler for filer der ikke blev kompileret igen, staar derfor ikke i
+den.
 
 ## Åbne beslutninger
 

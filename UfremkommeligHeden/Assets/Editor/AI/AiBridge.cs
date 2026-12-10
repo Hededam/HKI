@@ -78,7 +78,13 @@ namespace HKI.AiBridge
 
         static void OnLog(string condition, string stackTrace, LogType type)
         {
-            if (type == LogType.Log) return;
+            // Almindelige Debug.Log'er er for stoejende at gemme, men vores
+            // EGNE vaerktoejer rapporterer netop med Debug.Log og praefiks i
+            // kantede parenteser ("[Galleri]", "[AiXrReport]"). De blev
+            // filtreret vaek, saa rapporter fra byggeren aldrig naaede mine
+            // filer - kun Unitys konsol, som jeg ikke kan se.
+            if (type == LogType.Log &&
+                !(condition != null && condition.StartsWith("["))) return;
             lock (_pending)
             {
                 if (_pending.Count > 200) return; // undgå at løbe løbsk

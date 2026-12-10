@@ -30,11 +30,18 @@ namespace HKI.AiBridge
         static bool _armed;
         static double _playStart;
 
+        // OpenXRRuntime.name er kun udfyldt mens en session koerer. Rapporten
+        // skrives ogsaa efter play mode, og saa stod feltet tomt hver gang -
+        // netop det felt der afgoer om maskinen koerer Link eller SteamVR.
+        // Derfor fastholdes foerste brugbare laesning her.
+        static string _runtimeLatched = "";
+
         public static void ScheduleReport(double delaySeconds = 2.0)
         {
             _seen.Clear();
             _timeline.Clear();
             _next = 0;
+            _runtimeLatched = "";
             _playStart = EditorApplication.timeSinceStartup;
             Arm();
         }
@@ -105,7 +112,13 @@ namespace HKI.AiBridge
             sb.Append('\n');
 
             sb.Append("== Aktiv loader ==\n").Append(DescribeActiveLoader()).Append('\n');
-            sb.Append("== OpenXR runtime ==\n").Append(DescribeOpenXrRuntime()).Append('\n');
+            LatchRuntime();
+            sb.Append("== OpenXR runtime ==\n");
+            sb.Append("  AKTIV RUNTIME: ")
+              .Append(_runtimeLatched.Length > 0 ? _runtimeLatched
+                                                 : "(ikke laest endnu - tryk Play)")
+              .Append('\n');
+            sb.Append(DescribeOpenXrRuntime()).Append('\n');
 
             sb.Append("== Stikproever ==\n");
             foreach (var line in _timeline) sb.Append(line).Append('\n');
@@ -175,6 +188,25 @@ namespace HKI.AiBridge
                 return sb.ToString();
             }
             catch (Exception e) { return "  (kunne ikke laese: " + e.Message + ")\n"; }
+        }
+
+        // Laeser runtimens navn og version, og husker det hvis det er udfyldt.
+        static void LatchRuntime()
+        {
+            if (_runtimeLatched.Length > 0) return;
+            try
+            {
+                var t = FindType("UnityEngine.XR.OpenXR.OpenXRRuntime");
+                if (t == null) return;
+                var navn = t.GetProperty("name", BindingFlags.Public | BindingFlags.Static);
+                var ver = t.GetProperty("version", BindingFlags.Public | BindingFlags.Static);
+                var n = navn == null ? null : navn.GetValue(null) as string;
+                if (string.IsNullOrEmpty(n)) return;
+                var v = ver == null ? null : ver.GetValue(null);
+                _runtimeLatched = n + (v == null ? "" : "  version " + v)
+                                  + "   (laest " + DateTime.Now.ToString("HH:mm:ss") + ")";
+            }
+            catch { }
         }
 
         static string DescribeOpenXrRuntime()
