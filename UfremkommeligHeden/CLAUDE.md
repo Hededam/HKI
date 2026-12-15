@@ -64,7 +64,7 @@ ikke den der hedder `DenJegBruger`, trods navnet.
 **Himlen er ikke en almindelig bane.** Man kommer dertil når spillerens
 **Life** eller **Time** rammer nul, og dér skriver man sit navn på et
 scorebord. Rigget er med vilje begrænset: `JumpInput` og `SprintInput` står
-på `None`, og det skal de blive. **Kør ikke `Tools → AI → Opsætning` i den
+på `None`, og det skal de blive. **Kør ikke `Tools → AI → Spiller` i den
 scene** — den ville give hop og løb til et rig der ikke skal have det.
 Rigget viser heller ingen hænder, så dets `DebugMenu` er usynligt uanset om
 det står aktivt. Det skal altså ikke "rettes".
@@ -85,7 +85,7 @@ falder derefter tilbage på `JumpAction`/`SprintAction` fra
 `VRIF Default Input Actions`. Listen vinder, så den er det enkle sted at
 binde knapper.
 
-`Tools → AI → Opsætning` sætter hop på B og løb på A, og kobler klipbordet
+`Tools → AI → Spiller` sætter hop på B og løb på A, og kobler klipbordet
 (`DebugMenu`) til menu-knappen via BNG's `ToggleActiveOnInputAction`.
 Punkt 1–3 arbejder på prefab'en, punkt 4 på den åbne scene — brug punkt 4
 til Himlen.
@@ -216,7 +216,7 @@ starte Unity** — den kører i en isoleret Linux-VM uden adgang til Windows.
 | `.ai/audit-unused.txt` | Hvad i `Assets` ingen build-scene afhænger af, opgjort pr. mappe i MB. Køres manuelt |
 | `.ai/object-<navn>.txt` | Ét objekt med fuldt hierarki **og Inspector-værdier**. Køres manuelt på det valgte objekt |
 
-Menu i Unity: **Tools → AI →** status, XR-rapport, dump åbne scener,
+Menu i Unity: **Tools → AI → Diagnostik →** status, XR-rapport, dump åbne scener,
 dump valgte objekt (med værdier), og **Audit →** manglende scripts /
 ubrugte assets / begge.
 
@@ -286,7 +286,7 @@ forfra:
   et spørgsmål om FBX-import, rotation og avatar, ikke om navigation.
 
 `Assets/Scripts/EdderkoppeWander.cs` og `EdderkoppeAnimation.cs` ligger klar
-og er uafhængige af scenen. `Tools → AI → Opsætning → 5` og `6` sætter dem på
+og er uafhængige af scenen. `Tools → AI → Agenter` sætter dem på
 alle NavMeshAgents i den åbne scene.
 
 **EdderkoppeLand** er et projekt på pause som skal tages op igen. Scenen er
@@ -384,10 +384,36 @@ overhovedet er VR-specifikt.
 **Det ligner et stereo-problem og er det ikke.** Jeg brugte en halv formiddag
 paa Single Pass Instanced, graphics-API og OpenXR-runtime, foer tallene viste
 at det var fysikken. Maal altid med
-`Tools -> AI -> Galleri -> Maal vaegten af valgt mappe` foerst: kig paa
+`Tools -> AI -> Galleri -> Maal vaegten af det valgte` foerst: kig paa
 **renderere og collidere**, ikke paa trekanter. inuk har 3.620 trekanter og
 én renderer pr. model og virker; Patrik har 56.237 trekanter og 419 renderere
 og froes. Trekantantallet sagde intet.
+
+**To af seks modeller i Oliver noha braekker VR, og aarsagen er ikke fundet
+(15. dec 2026).** Bisektion: Amogus alene virker; `Big ass sword` og
+`Halloween!` braekker den hver for sig. Ingen fejl i konsollen ud over scenens
+kendte BNG.Damageable-exceptions.
+
+Udelukket ogsaa denne dag: trekantantal (Amogus har FLEST og virker),
+oedelagte bounds (Halloween! har sunde bounds og fejler) og importskala
+(Smoke grenat i inuk har en endnu mindre skalafaktor og virker).
+
+Naeste skridt er Unitys Profiler, ikke flere hypoteser. Seks teorier faldt paa
+maalinger i loebet af to dage; hver kostede en testrunde hos brugeren.
+Spoergsmaalet der skal besvares foerst: er det CPU eller GPU, og hvilke tre
+poster topper i Hierarchy.
+
+**Oedelagte bounds skal afvises, ikke skaleres efter (15. dec 2026).**
+`Big ass sword.fbx` har 21.110 trekanter i en kasse paa 0 x 0 x 0,01. En
+kasse der er nul i to akser er en linje - meshets bounds passer ikke til dets
+geometri. Normaliseringen saa `largest = 0,01` og blaeste modellen 100x op.
+Bisektion paa Oliver noha pegede paa netop denne model: med den slaaet fra
+koerte udstillingen.
+
+Byggeren springer nu saadan en model over med begrundelse i `setup.log`, og
+maaleren flagger den paa forhaand. Reglen: ÉN lille akse er fint (et skjold,
+en plade), to eller tre er oedelagt. Vaerts-rettelsen nedenfor loeste det
+ikke alene - den var inde da det stadig froes.
 
 **Skaleringen maa ALDRIG ligge paa det objekt haanden haegter sig i.**
 Elevmodellerne er bygget i vildt forskellige maalestokke: `Big ass sword`
@@ -461,6 +487,34 @@ aldrig nyere end da det blev bygget - genbyg det efter nye filer.
 filen. Advarsler for filer der ikke blev kompileret igen, staar derfor ikke i
 den.
 
+## Menuen Tools → AI
+
+Ryddet op 15. dec 2026. Foer laa diagnostikken loest i toppen og
+opsaetningen hed "1" til "6", hvor tallene ikke sagde noget.
+
+- **Galleri** — Byg udstilling af det valgte · Maal vaegten af det valgte ·
+  Reparer grib paa valgt udstilling · Grib paa nye udstillinger (flueben) ·
+  Bisektion → Halver det valgte / Slaa alle til igen
+- **Spiller** — Hop paa B, loeb paa A · Klipbord til og fra med menu-knappen ·
+  Begge dele paa én gang · Saet op i den aabne scene
+- **Agenter** — Lad agenterne vandre · Giv agenterne animation
+- **Audit** — Manglende scripts i hele projektet · Hvad bruges ikke? · Koer begge
+- **Diagnostik** — Skriv status nu · Skriv XR-rapport nu · Dump aabne scener ·
+  Dump valgte objekt (med vaerdier) · Aabn .ai-mappen
+
+Baade byggeren og maaleren tager ENTEN markerede modeller (ctrl-klik) ELLER en
+hel mappe.
+
+## Beslutning: elevmodeller der ikke kan koere i VR (15. dec 2026)
+
+Brugerens konklusion, og den staar: en del af de modeller tidligere elever
+lavede er ikke gode nok til VR. Frysningen jages ikke laengere som en fejl i
+galleriet. I stedet skal vaerktoejet flagge og springe over, og udstillingen
+bygges af de modeller der virker.
+
+Maalt i Oliver noha: Amogus virker; Big ass sword og Halloween! braekker
+udstillingen hver for sig. Hele inuk-mappen virker.
+
 ## Åbne beslutninger
 
 ### A* Pathfinding Project Pro
@@ -491,6 +545,25 @@ De eneste URP pipeline-assets i projektet er tre stykker i
 til URP 7.2, 8.2 og 10.0. De er ikke tildelt, de er forældede, og de ligger
 uden for git. **Tryk aldrig "Fix" på URP-regler i Project Validation** — den
 vil redigere en af dem, og det kan ikke rulles tilbage.
+
+**Materialeoptælling (målt 15. dec 2026).** Det er tallet der afgør omfanget:
+
+| Shader | Materialer | Konverteres automatisk? |
+|---|---|---|
+| Unitys indbyggede (Standard m.fl.) | **592** | ja, af URP-konverteren |
+| Gaia `PW_General_Deferred` / `_Forward` | 33 | nej — Procedural Worlds har egne URP-udgaver |
+| AZURE Nature `AN_Surface` / `AN_Vegetation` | 34 | nej — skal undersøges |
+| Crest (Ocean + OceanInputs + eksempler) | ca. 30 | nej — Crest har en separat URP-udgave |
+| BNG `ColumnGlow` | 7 | lille, kan skrives om i hånden |
+| TextMesh Pro SDF-Mobile | 2 | ja, TMP følger med |
+
+I alt 752 materialer, hvoraf **79 procent er indbyggede** og klares af
+konverteren. Risikoen ligger i de tre pakker: Gaia, AZURE Nature og Crest.
+Crest er desuden allerede én gang årsag til at XR var dødt (se Crest-fælden),
+så den fortjener særlig opmærksomhed.
+
+Unity har en skill til netop dette: `migrate-birp-to-urp` i `unity:using-unity`.
+Brug den frem for at improvisere.
 
 Besluttet 8. dec 2026 at lade det ligge til VR kører. Et pipeline-skifte med
 Gaia, Crest, MapMagic og InfinityPBR i projektet er et selvstændigt stykke

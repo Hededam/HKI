@@ -178,10 +178,10 @@ namespace HKI.AiBridge
 
         static string Stamp() { return DateTime.Now.ToString("HH:mm:ss"); }
 
-        [MenuItem("Tools/AI/Skriv status nu")]
+        [MenuItem("Tools/AI/Diagnostik/Skriv status nu", false, 400)]
         static void MenuStatus() { WriteStatus("manuelt"); Debug.Log("[AiBridge] status.txt opdateret"); }
 
-        [MenuItem("Tools/AI/Aabn .ai-mappen")]
+        [MenuItem("Tools/AI/Diagnostik/Aabn .ai-mappen", false, 420)]
         static void MenuOpen() { EditorUtility.RevealInFinder(PathFor("status.txt")); }
     }
 }

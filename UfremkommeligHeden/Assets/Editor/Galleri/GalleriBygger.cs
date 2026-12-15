@@ -47,10 +47,10 @@ namespace HKI.Galleri
             set { EditorPrefs.SetBool(GribPref, value); }
         }
 
-        [MenuItem("Tools/AI/Galleri/Grib paa nye udstillinger", false, 100)]
+        [MenuItem("Tools/AI/Galleri/Grib paa nye udstillinger", false, 31)]
         static void SkiftGrib() { GribSlaaetTil = !GribSlaaetTil; }
 
-        [MenuItem("Tools/AI/Galleri/Grib paa nye udstillinger", true, 100)]
+        [MenuItem("Tools/AI/Galleri/Grib paa nye udstillinger", true, 31)]
         static bool SkiftGribTjek()
         {
             UnityEditor.Menu.SetChecked("Tools/AI/Galleri/Grib paa nye udstillinger", GribSlaaetTil);
@@ -70,7 +70,7 @@ namespace HKI.Galleri
         // det. Én ad gangen koster ni forsoeg paa ni modeller; halvering
         // koster fire. Hver genstand ligger under sit eget objekt, saa det
         // er bare at slaa halvdelen fra.
-        [MenuItem("Tools/AI/Galleri/Bisektion/Halver det valgte", false, 200)]
+        [MenuItem("Tools/AI/Galleri/Bisektion/Halver det valgte", false, 60)]
         public static void Halver()
         {
             var rod = Selection.activeGameObject;
@@ -122,7 +122,7 @@ namespace HKI.Galleri
                 + "og halver den anden vej.", "OK");
         }
 
-        [MenuItem("Tools/AI/Galleri/Bisektion/Slaa alle til igen", false, 201)]
+        [MenuItem("Tools/AI/Galleri/Bisektion/Slaa alle til igen", false, 61)]
         public static void AlleTil()
         {
             var rod = Selection.activeGameObject;
@@ -148,7 +148,7 @@ namespace HKI.Galleri
             MarkerScenen();
         }
 
-        [MenuItem("Tools/AI/Galleri/Gor valgt udstilling gribbar")]
+        [MenuItem("Tools/AI/Galleri/Reparer grib paa valgt udstilling", false, 30)]
         public static void GorGribbar()
         {
             var rod = Selection.activeGameObject;
@@ -216,7 +216,7 @@ namespace HKI.Galleri
         // for flere), ELLER en hel mappe. Elevmapperne er meget uensartede -
         // en enkelt tung eller underlig model kan vaelte en hel udstilling -
         // saa i praksis vil man ofte kuratere udvalget selv.
-        [MenuItem("Tools/AI/Galleri/Byg udstilling af det valgte")]
+        [MenuItem("Tools/AI/Galleri/Byg udstilling af det valgte", false, 10)]
         public static void BuildFromSelectedFolder()
         {
             var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
@@ -383,12 +383,31 @@ namespace HKI.Galleri
                 return false;
             }
 
+            // Afvis oedelagte bounds FOER vi skalerer efter dem.
+            //
+            // Big ass sword har 21.110 trekanter i en kasse paa 0 x 0 x 0,01.
+            // En kasse der er nul i to akser er ikke en kasse, det er en
+            // linje - meshets bounds passer ikke til dets geometri. Ser man
+            // kun paa "largest" bliver svaret 0,01, og modellen blaeses 100x
+            // op. Ligger de faktiske vertices laengere ude end bounds
+            // paastaar, bliver geometrien hundrede gange for stor, og
+            // skyggekaskader og lysberegning eksploderer. Udstillingen
+            // froes, og bisektion pegede paa netop denne model.
+            //
+            // En flad model (et skjold, en plade) har ÉN lille akse og er
+            // helt i orden. To eller tre er oedelagt.
+            string daarlig = Degenereret(b.size);
+            if (daarlig != null)
+            {
+                log.Append("    SPRUNGET OVER: ").Append(label).Append(" - ").Append(daarlig)
+                   .Append(" (bounds ").Append(b.size.ToString("0.###")).Append(", ")
+                   .Append(TaelTrekanter(inst)).Append(" trekanter)\n");
+                UnityEngine.Object.DestroyImmediate(holder);
+                return false;
+            }
+
             float largest = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
-            if (largest > 0.0001f)
-                inst.transform.localScale = Vector3.one * (TargetSize / largest);
-            else
-                log.Append("    ").Append(label)
-                   .Append(": bounds er nul, kan ikke skaleres - vises i sin egen maalestok\n");
+            inst.transform.localScale = Vector3.one * (TargetSize / largest);
 
             // Modellen flyttes saa dens BUND og MIDTE ligger i vaertens
             // nulpunkt. Saa er vaertens position modellens staaposition, og
@@ -615,6 +634,40 @@ namespace HKI.Galleri
                 rso.ApplyModifiedPropertiesWithoutUndo();
             }
 
+        }
+
+        // Returnerer en begrundelse hvis modellens bounds ikke kan bruges til
+        // at skalere efter, ellers null.
+        static string Degenereret(Vector3 size)
+        {
+            float[] d = { size.x, size.y, size.z };
+            foreach (var x in d)
+                if (float.IsNaN(x) || float.IsInfinity(x)) return "bounds indeholder NaN eller uendelig";
+
+            float largest = Mathf.Max(d[0], Mathf.Max(d[1], d[2]));
+            if (largest < 0.0005f) return "bounds er nul i alle akser";
+
+            int flade = 0;
+            foreach (var x in d) if (x < largest * 0.01f) flade++;
+            if (flade >= 2) return "bounds er en linje, ikke et rumfang - meshet passer ikke til sine bounds";
+
+            return null;
+        }
+
+        static long TaelTrekanter(GameObject go)
+        {
+            long n = 0;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                Mesh m = null;
+                var smr = r as SkinnedMeshRenderer;
+                if (smr != null) m = smr.sharedMesh;
+                else { var mf = r.GetComponent<MeshFilter>(); if (mf != null) m = mf.sharedMesh; }
+                if (m == null) continue;
+                for (int i = 0; i < m.subMeshCount; i++)
+                    try { n += m.GetIndexCount(i) / 3; } catch { }
+            }
+            return n;
         }
 
         // Gyldig kassestoerrelse: endelige tal, over nul, og ikke absurd stor.

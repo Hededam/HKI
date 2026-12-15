@@ -27,7 +27,7 @@ namespace HKI.AiBridge
         // 1) MANGLENDE SCRIPTS
         // ---------------------------------------------------------------
 
-        [MenuItem("Tools/AI/Audit/1 - Manglende scripts i hele projektet")]
+        [MenuItem("Tools/AI/Audit/Manglende scripts i hele projektet", false, 300)]
         public static void AuditMissingScripts()
         {
             var sb = new StringBuilder();
@@ -148,7 +148,7 @@ namespace HKI.AiBridge
         // 2) UBRUGTE ASSETS
         // ---------------------------------------------------------------
 
-        [MenuItem("Tools/AI/Audit/2 - Hvad bruges ikke?")]
+        [MenuItem("Tools/AI/Audit/Hvad bruges ikke?", false, 301)]
         public static void AuditUnused()
         {
             var sb = new StringBuilder();
@@ -222,7 +222,7 @@ namespace HKI.AiBridge
             Debug.Log("[AiProjectAudit] " + Mb(totalUnused) + " ser ubrugt ud. Skrevet til " + outPath);
         }
 
-        [MenuItem("Tools/AI/Audit/3 - Koer begge")]
+        [MenuItem("Tools/AI/Audit/Koer begge", false, 320)]
         public static void AuditAll() { AuditMissingScripts(); AuditUnused(); }
 
         // ---------------------------------------------------------------

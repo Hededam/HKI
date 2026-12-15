@@ -65,7 +65,7 @@ namespace HKI.AiBridge
             if (EditorApplication.isPlaying) Arm();
         }
 
-        [MenuItem("Tools/AI/Skriv XR-rapport nu")]
+        [MenuItem("Tools/AI/Diagnostik/Skriv XR-rapport nu", false, 401)]
         static void Menu()
         {
             try { Write(); Debug.Log("[AiXrReport] .ai/xr-runtime.txt opdateret"); }

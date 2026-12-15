@@ -22,7 +22,7 @@ namespace HKI.Setup
         const string ControllerFolder = "Assets/InfinityPBR/_InfinityPBR - Spiders/Models";
         const string FallbackController = "Spider 1";
 
-        [MenuItem("Tools/AI/Opsaetning/5 - Lad agenterne vandre (aaben scene)")]
+        [MenuItem("Tools/AI/Agenter/Lad agenterne vandre", false, 200)]
         public static void AddWanderToAgents()
         {
             var type = Type.GetType(WanderTypeName + ", Assembly-CSharp");
@@ -41,7 +41,7 @@ namespace HKI.Setup
             Report("Vandrende agenter", log);
         }
 
-        [MenuItem("Tools/AI/Opsaetning/6 - Giv agenterne animation (aaben scene)")]
+        [MenuItem("Tools/AI/Agenter/Giv agenterne animation", false, 201)]
         public static void AddAnimationToAgents()
         {
             var animType = Type.GetType(AnimTypeName + ", Assembly-CSharp");

@@ -38,23 +38,43 @@ namespace HKI.Galleri
             public float Afstand;       // hvor langt den fjerneste renderer ligger fra origo
         }
 
-        [MenuItem("Tools/AI/Galleri/Maal vaegten af valgt mappe")]
+        [MenuItem("Tools/AI/Galleri/Maal vaegten af det valgte", false, 11)]
         public static void Maal()
         {
-            var mappe = ValgtMappe();
-            if (mappe == null)
-            {
-                EditorUtility.DisplayDialog("Galleri",
-                    "Vaelg en mappe i Project-vinduet foerst.", "OK");
-                return;
-            }
+            // Samme udvalg som byggeren: enten markerede modeller eller en
+            // hel mappe. Ellers ville "af det valgte" vaere et loefte
+            // vaerktoejet ikke holdt.
+            string mappe, filnavn;
+            var stier = ValgteModeller();
 
-            var stier = FindModeller(mappe);
-            if (stier.Count == 0)
+            if (stier.Count > 0)
             {
-                EditorUtility.DisplayDialog("Galleri",
-                    "Fandt ingen modeller i " + mappe, "OK");
-                return;
+                mappe = stier.Count + " valgte model(ler)";
+                var m = Path.GetFileName(Path.GetDirectoryName(stier[0]));
+                filnavn = stier.Count == 1
+                    ? Path.GetFileNameWithoutExtension(stier[0])
+                    : m + "-udvalg";
+            }
+            else
+            {
+                var valgt = ValgtMappe();
+                if (valgt == null)
+                {
+                    EditorUtility.DisplayDialog("Galleri",
+                        "Vaelg foerst noget i Project-vinduet.\n\n"
+                        + "Enten en eller flere modeller (ctrl-klik for flere),\n"
+                        + "eller en hel mappe.", "OK");
+                    return;
+                }
+                stier = FindModeller(valgt);
+                if (stier.Count == 0)
+                {
+                    EditorUtility.DisplayDialog("Galleri",
+                        "Fandt ingen modeller i " + valgt, "OK");
+                    return;
+                }
+                mappe = valgt;
+                filnavn = Path.GetFileName(valgt);
             }
 
             var poster = new List<Post>();
@@ -71,7 +91,7 @@ namespace HKI.Galleri
             finally { EditorUtility.ClearProgressBar(); }
 
             poster.Sort((a, b) => b.Trekanter.CompareTo(a.Trekanter));
-            Skriv(mappe, poster);
+            Skriv(mappe, filnavn, poster);
         }
 
         static Post Maal(string sti)
@@ -144,7 +164,7 @@ namespace HKI.Galleri
             return p;
         }
 
-        static void Skriv(string mappe, List<Post> poster)
+        static void Skriv(string mappe, string filnavn, List<Post> poster)
         {
             long trekanter = 0, vertices = 0, bytes = 0;
             int renderere = 0;
@@ -156,7 +176,7 @@ namespace HKI.Galleri
 
             var sb = new StringBuilder();
             sb.Append("Gallerivaegt  ").Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")).Append('\n');
-            sb.Append("mappe: ").Append(mappe).Append('\n');
+            sb.Append("kilde: ").Append(mappe).Append('\n');
             sb.Append("modeller: ").Append(poster.Count).Append("\n\n");
 
             sb.Append("== I alt, hvis hele mappen stilles op ==\n");
@@ -194,9 +214,19 @@ namespace HKI.Galleri
             foreach (var p in poster)
             {
                 string hvorfor = null;
-                if (p.Afstand > 500f) hvorfor = "rakker " + p.Afstand.ToString("0") + " enheder fra origo";
-                else if (p.Maal.x <= 0.0001f || p.Maal.y <= 0.0001f || p.Maal.z <= 0.0001f)
-                    hvorfor = "flad i mindst en akse - degenereret collider";
+                // Samme regel som byggeren bruger til at springe en model over.
+                float stoerst = Mathf.Max(p.Maal.x, Mathf.Max(p.Maal.y, p.Maal.z));
+                int flade = 0;
+                if (p.Maal.x < stoerst * 0.01f) flade++;
+                if (p.Maal.y < stoerst * 0.01f) flade++;
+                if (p.Maal.z < stoerst * 0.01f) flade++;
+
+                if (stoerst < 0.0005f)
+                    hvorfor = "bounds er nul i alle akser - kan ikke skaleres, SPRINGES OVER";
+                else if (flade >= 2)
+                    hvorfor = "bounds er en linje, ikke et rumfang (" + p.Maal.ToString("0.###")
+                            + ") - meshet passer ikke til sine bounds, SPRINGES OVER";
+                else if (p.Afstand > 500f) hvorfor = "rakker " + p.Afstand.ToString("0") + " enheder fra origo";
                 else if (p.Maal.magnitude > 2000f) hvorfor = "kaempestor udstraekning";
                 if (hvorfor == null && p.Collidere > 20)
                     hvorfor = p.Collidere + " collidere - ét fysiklegeme med saa mange kontaktpunkter fryser billedet";
@@ -224,7 +254,7 @@ namespace HKI.Galleri
             // Een fil pr. mappe. Foer skrev alle maalinger til samme fil, saa
             // maalte man tre mapper, stod kun den sidste tilbage - og man kan
             // ikke sammenligne en mappe der virker med en der ikke gor.
-            var ud = Sti("galleri-vaegt-" + Rent(Path.GetFileName(mappe)) + ".txt");
+            var ud = Sti("galleri-vaegt-" + Rent(filnavn) + ".txt");
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(ud));
@@ -261,6 +291,21 @@ namespace HKI.Galleri
                 if (!string.IsNullOrEmpty(p) && AssetDatabase.IsValidFolder(p)) return p;
             }
             return null;
+        }
+
+        // Modeller valgt direkte i Project-vinduet.
+        static List<string> ValgteModeller()
+        {
+            var r = new List<string>();
+            foreach (var o in Selection.GetFiltered<UnityEngine.Object>(SelectionMode.Assets))
+            {
+                var sti = AssetDatabase.GetAssetPath(o);
+                if (string.IsNullOrEmpty(sti) || AssetDatabase.IsValidFolder(sti)) continue;
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(sti) == null) continue;
+                if (!r.Contains(sti)) r.Add(sti);
+            }
+            r.Sort(StringComparer.OrdinalIgnoreCase);
+            return r;
         }
 
         static List<string> FindModeller(string mappe)

@@ -30,7 +30,7 @@ namespace HKI.AiBridge
 
         static void OnSceneSaved(Scene s) { try { DumpScene(s); } catch { } }
 
-        [MenuItem("Tools/AI/Dump aabne scener")]
+        [MenuItem("Tools/AI/Diagnostik/Dump aabne scener", false, 402)]
         public static void DumpOpenScenes()
         {
             int n = 0;
@@ -45,7 +45,7 @@ namespace HKI.AiBridge
             Debug.Log("[AiSceneDump] skrev " + n + " scene(r) til .ai/");
         }
 
-        [MenuItem("Tools/AI/Dump valgte objekt (med vaerdier)")]
+        [MenuItem("Tools/AI/Diagnostik/Dump valgte objekt (med vaerdier)", false, 403)]
         public static void DumpSelection()
         {
             var go = Selection.activeGameObject;

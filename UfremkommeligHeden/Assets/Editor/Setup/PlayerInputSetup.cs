@@ -26,7 +26,7 @@ namespace HKI.Setup
         const string ToggleTypeName = "ToggleObjectOnControllerButton";
         const string OldToggleTypeName = "ToggleActiveOnInputAction";
 
-        [MenuItem("Tools/AI/Opsaetning/1 - Hop paa B, loeb paa A")]
+        [MenuItem("Tools/AI/Spiller/Hop paa B, loeb paa A", false, 100)]
         public static void SetupJumpSprint()
         {
             var log = new StringBuilder();
@@ -42,7 +42,7 @@ namespace HKI.Setup
             Report("Hop og loeb", log);
         }
 
-        [MenuItem("Tools/AI/Opsaetning/2 - Klipbord til og fra med menu-knappen")]
+        [MenuItem("Tools/AI/Spiller/Klipbord til og fra med menu-knappen", false, 101)]
         public static void SetupMenuToggle()
         {
             var log = new StringBuilder();
@@ -60,10 +60,10 @@ namespace HKI.Setup
             Report("Klipbord-toggle", log);
         }
 
-        [MenuItem("Tools/AI/Opsaetning/3 - Begge")]
+        [MenuItem("Tools/AI/Spiller/Begge dele paa én gang", false, 102)]
         public static void SetupAll() { SetupJumpSprint(); SetupMenuToggle(); }
 
-        [MenuItem("Tools/AI/Opsaetning/4 - Saet op i den aabne scene")]
+        [MenuItem("Tools/AI/Spiller/Saet op i den aabne scene", false, 120)]
         public static void SetupOpenScene()
         {
             var log = new StringBuilder();
