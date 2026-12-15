@@ -13,7 +13,7 @@ OcclusionCullingSettings:
 --- !u!104 &2
 RenderSettings:
   m_ObjectHideFlags: 0
-  serializedVersion: 9
+  serializedVersion: 10
   m_Fog: 0
   m_FogColor: {r: 0.42114633, g: 0.44354427, b: 0.9811321, a: 1}
   m_FogMode: 2
@@ -38,13 +38,12 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 449316215}
-  m_IndirectSpecularColor: {r: 0.12077356, g: 0.18638642, b: 0.33531415, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
   m_ObjectHideFlags: 0
-  serializedVersion: 12
-  m_GIWorkflowMode: 1
+  serializedVersion: 13
+  m_BakeOnSceneLoad: 0
   m_GISettings:
     serializedVersion: 2
     m_BounceScale: 1
@@ -67,9 +66,6 @@ LightmapSettings:
     m_LightmapParameters: {fileID: 0}
     m_LightmapsBakeMode: 1
     m_TextureCompression: 1
-    m_FinalGather: 0
-    m_FinalGatherFiltering: 1
-    m_FinalGatherRayCount: 256
     m_ReflectionCompression: 2
     m_MixedBakeMode: 2
     m_BakeBackend: 1
@@ -247,10 +243,15 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -268,9 +269,11 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!33 &397612014
 MeshFilter:
@@ -359,10 +362,15 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -380,9 +388,11 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!33 &499521204
 MeshFilter:
@@ -514,6 +524,7 @@ MonoBehaviour:
   m_DeselectOnBackgroundClick: 1
   m_PointerBehavior: 0
   m_CursorLockBehavior: 0
+  m_ScrollDeltaPerTick: 6
 --- !u!1 &822060838
 GameObject:
   m_ObjectHideFlags: 0
@@ -571,10 +582,15 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -592,9 +608,11 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!33 &822060841
 MeshFilter:
@@ -676,10 +694,15 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -697,9 +720,11 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!33 &1088963889
 MeshFilter:
@@ -1937,6 +1962,11 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -1958,9 +1988,11 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!33 &2011782289
 MeshFilter:
@@ -1992,10 +2024,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2011782286}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 1
-  m_Drag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -2082,10 +2114,15 @@ MeshRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2103,9 +2140,11 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!33 &2111599083
 MeshFilter:
@@ -2155,47 +2194,47 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myClips.Array.data[0]
+      propertyPath: 'myClips.Array.data[0]'
       value: 
       objectReference: {fileID: 8300000, guid: 2cb793b4bcdf83945aec3b1d528ab553, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myClips.Array.data[1]
+      propertyPath: 'myClips.Array.data[1]'
       value: 
       objectReference: {fileID: 8300000, guid: 9aca9ce38bf8f3a4291bc90b5df239b1, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myClips.Array.data[2]
+      propertyPath: 'myClips.Array.data[2]'
       value: 
       objectReference: {fileID: 8300000, guid: 187e84b978bb1dc4fbb0c7ec8f19c404, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myClips.Array.data[3]
+      propertyPath: 'myClips.Array.data[3]'
       value: 
       objectReference: {fileID: 8300000, guid: eb31db618629f8747ac7efe3b220645c, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myClips.Array.data[4]
+      propertyPath: 'myClips.Array.data[4]'
       value: 
       objectReference: {fileID: 8300000, guid: 0fc4c46361bcd184c8a7c68ab0d5d818, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myClips.Array.data[5]
+      propertyPath: 'myClips.Array.data[5]'
       value: 
       objectReference: {fileID: 8300000, guid: 61e66caf88a17dc488978f3d4cb20031, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myClips.Array.data[6]
+      propertyPath: 'myClips.Array.data[6]'
       value: 
       objectReference: {fileID: 8300000, guid: 78cb0c78b6d7f234ca4919431ccc55a8, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myClips.Array.data[7]
+      propertyPath: 'myClips.Array.data[7]'
       value: 
       objectReference: {fileID: 8300000, guid: c8f2c96fc0974c840ba1856b5d78bf9b, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myClips.Array.data[8]
+      propertyPath: 'myClips.Array.data[8]'
       value: 
       objectReference: {fileID: 8300000, guid: 61e66caf88a17dc488978f3d4cb20031, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
@@ -2205,62 +2244,62 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myLyricsFiles.Array.data[0]
+      propertyPath: 'myLyricsFiles.Array.data[0]'
       value: 
       objectReference: {fileID: 4900000, guid: 8c116c1fab5e1a84bab10d2665392ea2, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myLyricsFiles.Array.data[1]
+      propertyPath: 'myLyricsFiles.Array.data[1]'
       value: 
       objectReference: {fileID: 4900000, guid: 0e9eb198fe131cb4098f704f6f500da3, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myLyricsFiles.Array.data[2]
+      propertyPath: 'myLyricsFiles.Array.data[2]'
       value: 
       objectReference: {fileID: 4900000, guid: 7a30c2f0c16f3d54d95b72cd29c2b5a6, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myLyricsFiles.Array.data[3]
+      propertyPath: 'myLyricsFiles.Array.data[3]'
       value: 
       objectReference: {fileID: 4900000, guid: e458345b038de534289a2c205d366347, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myLyricsFiles.Array.data[4]
+      propertyPath: 'myLyricsFiles.Array.data[4]'
       value: 
       objectReference: {fileID: 4900000, guid: 8b61377b30bf3ec45853adabbf6a9397, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myLyricsFiles.Array.data[5]
+      propertyPath: 'myLyricsFiles.Array.data[5]'
       value: 
       objectReference: {fileID: 4900000, guid: 7b7917195ffbaa64da244a5b129282a5, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myLyricsFiles.Array.data[6]
+      propertyPath: 'myLyricsFiles.Array.data[6]'
       value: 
       objectReference: {fileID: 4900000, guid: dab37f39417ec7d469ef58ad4dcae424, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myLyricsFiles.Array.data[7]
+      propertyPath: 'myLyricsFiles.Array.data[7]'
       value: 
       objectReference: {fileID: 4900000, guid: 01ff35badb48d5f45945b84b7f6d289c, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myLyricsFiles.Array.data[8]
+      propertyPath: 'myLyricsFiles.Array.data[8]'
       value: 
       objectReference: {fileID: 4900000, guid: 7f498d953fa514b4392b986d78165d3e, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myLyricsFiles.Array.data[9]
+      propertyPath: 'myLyricsFiles.Array.data[9]'
       value: 
       objectReference: {fileID: 4900000, guid: 23fc3631fa6d87c428704cc7034e16e4, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myLyricsFiles.Array.data[10]
+      propertyPath: 'myLyricsFiles.Array.data[10]'
       value: 
       objectReference: {fileID: 4900000, guid: 336e6da1e0e528d43ae5ff57ddce5493, type: 3}
     - target: {fileID: 2811070040466095152, guid: 39136f18ac9509349bcf7cbd43618643,
         type: 3}
-      propertyPath: myLyricsFiles.Array.data[11]
+      propertyPath: 'myLyricsFiles.Array.data[11]'
       value: 
       objectReference: {fileID: 4900000, guid: 474609c821429924d8ca2b15007e7017, type: 3}
     - target: {fileID: 3257938233073463717, guid: 39136f18ac9509349bcf7cbd43618643,
@@ -2355,7 +2394,7 @@ PrefabInstance:
       objectReference: {fileID: 602714665}
     - target: {fileID: 892092622979270061, guid: a941a2500c0d4c641a2eb0a19bdc4535,
         type: 3}
-      propertyPath: GrabPoints.Array.data[0]
+      propertyPath: 'GrabPoints.Array.data[0]'
       value: 
       objectReference: {fileID: 0}
     - target: {fileID: 1079566540848353615, guid: a941a2500c0d4c641a2eb0a19bdc4535,

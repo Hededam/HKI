@@ -39,7 +39,7 @@ namespace HKI.AiBridge
         [MenuItem("Tools/AI/URP/1 · Snapshot af materialer (foer konverteren)", false, 400)]
         static void Snapshot()
         {
-            if (GraphicsSettings.defaultRenderPipeline != null)
+            if (GraphicsSettings.currentRenderPipeline != null)
             {
                 EditorUtility.DisplayDialog("URP-snapshot",
                     "Der er allerede tildelt en render pipeline. Et snapshot nu ville gemme de " +
@@ -227,7 +227,7 @@ namespace HKI.AiBridge
             {
                 // Standard med vilje: konverteren tager den med over til URP Lit.
                 var urp = Shader.Find("Universal Render Pipeline/Lit");
-                var shader = GraphicsSettings.defaultRenderPipeline != null && urp != null ? urp : Shader.Find("Standard");
+                var shader = GraphicsSettings.currentRenderPipeline != null && urp != null ? urp : Shader.Find("Standard");
                 mat = new Material(shader) { name = "Hav (erstatter Crest)" };
                 var farve = new Color(0.05f, 0.27f, 0.40f, 1f);
                 if (mat.HasProperty("_Color")) mat.SetColor("_Color", farve);
@@ -279,7 +279,10 @@ namespace HKI.AiBridge
             foreach (var a in assets) sb.AppendLine(Renderere(a));
             sb.AppendLine();
 
-            bool urpAktiv = rp != null && rp.GetType().Name == "UniversalRenderPipelineAsset";
+            // Konverteren tildeler pr. kvalitetsniveau og kan lade Graphics stå tom.
+            var aktiv = GraphicsSettings.currentRenderPipeline;
+            sb.AppendLine("Aktiv nu (currentRenderPipeline): " + Beskriv(aktiv));
+            bool urpAktiv = aktiv != null && aktiv.GetType().Name == "UniversalRenderPipelineAsset";
             if (!urpAktiv)
             {
                 sb.AppendLine("URP er ikke tildelt i Graphics. Reparation springes over - kør konverteren først.");
@@ -513,7 +516,7 @@ namespace HKI.AiBridge
         [MenuItem("Tools/AI/URP/4 · Genimporter modeller med indlejrede materialer", false, 403)]
         static void Genimporter()
         {
-            var rp = GraphicsSettings.defaultRenderPipeline;
+            var rp = GraphicsSettings.currentRenderPipeline;
             if (rp == null || rp.GetType().Name != "UniversalRenderPipelineAsset")
             {
                 EditorUtility.DisplayDialog("Genimporter", "URP skal være tildelt først, ellers bliver materialerne lavet til Built-in igen.", "OK");
@@ -543,6 +546,505 @@ namespace HKI.AiBridge
             }
             File.WriteAllText(AiBridge.PathFor("urp-genimport.txt"), sb.ToString());
             Debug.Log("[URP] " + liste.Count + " modeller genimporteret. Se .ai/urp-genimport.txt");
+        }
+
+        // =====================================================================
+        // 5. Unitys indbyggede materialer (erstatter Readonly Material Converter)
+        // =====================================================================
+
+        [MenuItem("Tools/AI/URP/5 · Erstat Unitys indbyggede materialer i build", false, 404)]
+        static void ErstatIndbyggede()
+        {
+            var rp = GraphicsSettings.currentRenderPipeline;
+            if (rp == null || rp.GetType().Name != "UniversalRenderPipelineAsset")
+            {
+                EditorUtility.DisplayDialog("Indbyggede materialer", "URP skal være aktiv først.", "OK");
+                return;
+            }
+            var lit = rp.defaultMaterial;
+            var partikel = rp.defaultParticleMaterial;
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var setup = EditorSceneManager.GetSceneManagerSetup();
+            var sb = new StringBuilder();
+            sb.AppendLine("Indbyggede materialer  " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            sb.AppendLine("Lit -> " + (lit != null ? lit.name : "NULL") + ",  partikler -> " + (partikel != null ? partikel.name : "NULL"));
+            sb.AppendLine();
+            int total = 0;
+
+            var scener = EditorBuildSettings.scenes.Select(s => s.path).ToArray();
+            var iBrug = AssetDatabase.GetDependencies(scener, true);
+            foreach (var p in iBrug.Where(x => x.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase)).OrderBy(x => x))
+            {
+                GameObject root = null;
+                try
+                {
+                    root = PrefabUtility.LoadPrefabContents(p);
+                    var log = new StringBuilder();
+                    int n = ErstatI(root, lit, partikel, log, false);
+                    if (n > 0)
+                    {
+                        PrefabUtility.SaveAsPrefabAsset(root, p);
+                        sb.AppendLine("## " + p + "  (" + n + ")"); sb.Append(log);
+                        total += n;
+                    }
+                }
+                catch (Exception e) { sb.AppendLine("FEJL " + p + ": " + e.Message); }
+                finally { if (root != null) PrefabUtility.UnloadPrefabContents(root); }
+            }
+
+            foreach (var path in scener)
+            {
+                try
+                {
+                    var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                    var log = new StringBuilder();
+                    int n = 0;
+                    foreach (var root in scene.GetRootGameObjects()) n += ErstatI(root, lit, partikel, log, true);
+                    if (n > 0)
+                    {
+                        EditorSceneManager.MarkSceneDirty(scene);
+                        EditorSceneManager.SaveScene(scene);
+                        sb.AppendLine("## " + path + "  (" + n + ", gemt)"); sb.Append(log);
+                    }
+                    else sb.AppendLine("   " + path + ": ingen");
+                    total += n;
+                }
+                catch (Exception e) { sb.AppendLine("FEJL " + path + ": " + e.Message); }
+            }
+            try { if (setup != null && setup.Length > 0) EditorSceneManager.RestoreSceneManagerSetup(setup); } catch { }
+
+            sb.AppendLine();
+            sb.AppendLine("I alt " + total + " materialepladser skiftet.");
+            File.WriteAllText(AiBridge.PathFor("urp-indbyggede.txt"), sb.ToString());
+            Debug.Log("[URP] " + total + " indbyggede materialer skiftet. Se .ai/urp-indbyggede.txt");
+        }
+
+        static bool ErIndbyggetBuiltin(Material m)
+        {
+            if (m == null || m.shader == null) return false;
+            var p = AssetDatabase.GetAssetPath(m);
+            if (p != "Resources/unity_builtin_extra" && p != "Library/unity default resources") return false;
+            var n = m.shader.name;
+            return n.StartsWith("Standard", StringComparison.Ordinal) || n.StartsWith("Legacy Shaders/", StringComparison.Ordinal) ||
+                   n.StartsWith("Particles/Standard", StringComparison.Ordinal) || n.StartsWith("Mobile/", StringComparison.Ordinal);
+        }
+
+        static int ErstatI(GameObject root, Material lit, Material partikel, StringBuilder log, bool iScene)
+        {
+            int n = 0;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                bool aendret = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (!ErIndbyggetBuiltin(mats[i])) continue;
+                    var ny = r is ParticleSystemRenderer ? partikel : lit;
+                    if (ny == null) continue;
+                    // Prefab'erne rettes først, så scenerne for det meste kun har deres egne objekter tilbage.
+                    log.AppendLine("  " + Sti(r.gameObject) + " [" + i + "] " + mats[i].name + " -> " + ny.name);
+                    mats[i] = ny; aendret = true; n++;
+                }
+                if (aendret)
+                {
+                    if (iScene) Undo.RecordObject(r, "URP-materiale");
+                    r.sharedMaterials = mats;
+                    EditorUtility.SetDirty(r);
+                }
+            }
+            return n;
+        }
+
+        // =====================================================================
+        // 6. Det konverteren sprang over: partikler, Standard, Legacy, Mobile
+        // =====================================================================
+
+        [MenuItem("Tools/AI/URP/6 · Konverter resten (partikler, Standard, Legacy)", false, 405)]
+        static void KonverterResten()
+        {
+            var rp = GraphicsSettings.currentRenderPipeline;
+            if (rp == null || rp.GetType().Name != "UniversalRenderPipelineAsset")
+            {
+                EditorUtility.DisplayDialog("Konverter resten", "URP skal være aktiv først.", "OK");
+                return;
+            }
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            var partikel = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            var sky6 = Shader.Find("Skybox/6 Sided");
+            var snap = LaesSnapshot();
+            var sb = new StringBuilder();
+            sb.AppendLine("Konverter resten  " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            sb.AppendLine("Keyword-opsætning via URP's egen GUI-kode: " + (FindKeywordSetup("BaseShaderGUI") != null ? "ja" : "NEJ - manuel"));
+            sb.AppendLine();
+            int n = 0;
+
+            foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets" }))
+            {
+                var p = AssetDatabase.GUIDToAssetPath(guid);
+                if (!p.EndsWith(".mat", StringComparison.OrdinalIgnoreCase)) continue;
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(p);
+                if (mat == null || mat.shader == null) continue;
+                var navn = mat.shader.name;
+                var shSti = AssetDatabase.GetAssetPath(mat.shader);
+                // Kun Unitys egne Built-in-shadere, og surface shaders i projektet (ikke AZURE - den gen-importeres).
+                bool indbygget = shSti == "Resources/unity_builtin_extra" || shSti.StartsWith("Library/", StringComparison.Ordinal) || string.IsNullOrEmpty(shSti);
+                bool egenSurface = shSti.StartsWith("Assets/", StringComparison.Ordinal) && !shSti.StartsWith("Assets/AZURE Nature/", StringComparison.Ordinal)
+                                   && shSti.EndsWith(".shader", StringComparison.OrdinalIgnoreCase) && SafeRead(shSti).Contains("#pragma surface");
+                if (!indbygget && !egenSurface) continue;
+                if (navn.StartsWith("Skybox/", StringComparison.Ordinal) || navn.StartsWith("UI/", StringComparison.Ordinal) ||
+                    navn.StartsWith("GUI/", StringComparison.Ordinal) || navn.StartsWith("Sprites/", StringComparison.Ordinal) ||
+                    navn.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal) || navn.StartsWith("Hidden/", StringComparison.Ordinal))
+                    continue;
+
+                try
+                {
+                    Undo.RecordObject(mat, "URP");
+                    string resultat;
+                    if (navn.IndexOf("Particles/", StringComparison.Ordinal) >= 0 && partikel != null)
+                        resultat = TilPartikel(mat, partikel);
+                    else if (navn == "Mobile/Skybox" && sky6 != null)
+                    {
+                        mat.shader = sky6; resultat = "Skybox/6 Sided";
+                    }
+                    else if (navn.StartsWith("Nature/Terrain/", StringComparison.Ordinal))
+                    {
+                        var terr = Shader.Find("Universal Render Pipeline/Terrain/Lit");
+                        if (terr == null) continue;
+                        mat.shader = terr; resultat = "URP Terrain/Lit";
+                    }
+                    else if (navn.StartsWith("Unlit/", StringComparison.Ordinal) && unlit != null)
+                        resultat = TilUnlit(mat, unlit);
+                    else if (lit != null)
+                    {
+                        snap.TryGetValue(p, out var s);
+                        if (s == null) s = Snap.Fra(mat);
+                        // Standards gennemsigtighed (_Mode 2 fade, 3 transparent) læses FØR shaderen skiftes.
+                        s.Floats.TryGetValue("_Mode", out var mode);
+                        mat.shader = lit;
+                        Anvend(mat, s, true);
+                        int m = Mathf.RoundToInt(mode);
+                        if (m == 2 || m == 3) { SaetGennemsigtig(mat, m == 3 ? 1 : 0); }
+                        KoerKeywordSetup(mat, false);
+                        resultat = "URP Lit" + (m == 1 ? " (cutout)" : m == 2 ? " (fade)" : m == 3 ? " (transparent)" : "");
+                    }
+                    else continue;
+                    EditorUtility.SetDirty(mat);
+                    sb.AppendLine("  " + p + "  " + navn + " -> " + resultat);
+                    n++;
+                }
+                catch (Exception e) { sb.AppendLine("  FEJL " + p + ": " + e.Message); }
+            }
+            AssetDatabase.SaveAssets();
+            sb.AppendLine();
+            sb.AppendLine(n + " materialer konverteret.");
+            File.WriteAllText(AiBridge.PathFor("urp-resten.txt"), sb.ToString());
+            Debug.Log("[URP] " + n + " materialer konverteret. Se .ai/urp-resten.txt");
+        }
+
+        static string TilPartikel(Material mat, Shader partikel)
+        {
+            var navn = mat.shader.name;
+            Texture tex = mat.HasProperty("_MainTex") ? mat.GetTexture("_MainTex") : null;
+            var sc = mat.HasProperty("_MainTex") ? mat.GetTextureScale("_MainTex") : Vector2.one;
+            var of = mat.HasProperty("_MainTex") ? mat.GetTextureOffset("_MainTex") : Vector2.zero;
+            // Legacy-partikler ganger _TintColor med 2. Mobile-partikler har ingen tint.
+            Color farve = Color.white;
+            if (mat.HasProperty("_TintColor")) { var t = mat.GetColor("_TintColor"); farve = new Color(t.r * 2f, t.g * 2f, t.b * 2f, Mathf.Clamp01(t.a * 2f)); }
+            else if (mat.HasProperty("_Color")) farve = mat.GetColor("_Color");
+
+            int blend; string hvad;
+            if (navn.IndexOf("Multiply", StringComparison.Ordinal) >= 0) { blend = 3; hvad = "multiply"; }
+            else if (navn.IndexOf("Additive", StringComparison.Ordinal) >= 0) { blend = 2; hvad = "additiv"; }
+            else if (navn.IndexOf("Premultiply", StringComparison.Ordinal) >= 0) { blend = 1; hvad = "premultiply"; }
+            else { blend = 0; hvad = "alpha"; }
+
+            mat.shader = partikel;
+            if (tex != null && mat.HasProperty("_BaseMap")) { mat.SetTexture("_BaseMap", tex); mat.SetTextureScale("_BaseMap", sc); mat.SetTextureOffset("_BaseMap", of); }
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", farve);
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f); // Legacy-partikler var tosidede
+            SaetGennemsigtig(mat, blend);
+            KoerKeywordSetup(mat, true);
+            return "Particles/Unlit (" + hvad + ")";
+        }
+
+        static string TilUnlit(Material mat, Shader unlit)
+        {
+            Texture tex = mat.HasProperty("_MainTex") ? mat.GetTexture("_MainTex") : null;
+            var farve = mat.HasProperty("_Color") ? mat.GetColor("_Color") : Color.white;
+            mat.shader = unlit;
+            if (tex != null && mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", farve);
+            KoerKeywordSetup(mat, false);
+            return "URP Unlit";
+        }
+
+        // blend: 0 alpha, 1 premultiply, 2 additiv, 3 multiply. Sætter også de afledte
+        // værdier i hånden, så resultatet holder selv hvis URP's GUI-kode ikke findes.
+        static void SaetGennemsigtig(Material mat, int blend)
+        {
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+            if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", blend);
+            var src = blend == 3 ? BlendMode.DstColor : blend == 1 ? BlendMode.One : BlendMode.SrcAlpha;
+            var dst = blend == 3 ? BlendMode.Zero : blend == 2 ? BlendMode.One : BlendMode.OneMinusSrcAlpha;
+            if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)src);
+            if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (float)dst);
+            if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            if (blend == 1) mat.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+            if (blend == 3) mat.EnableKeyword("_ALPHAMODULATE_ON");
+            mat.renderQueue = (int)RenderQueue.Transparent;
+        }
+
+        static System.Reflection.MethodInfo FindKeywordSetup(string typeNavn)
+        {
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                var t = asm.GetType("UnityEditor.Rendering.Universal.ShaderGUI." + typeNavn, false);
+                if (t == null) continue;
+                foreach (var m in t.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static))
+                {
+                    if (m.Name != "SetMaterialKeywords") continue;
+                    var ps = m.GetParameters();
+                    if (ps.Length >= 1 && ps[0].ParameterType == typeof(Material) && ps.Skip(1).All(x => x.HasDefaultValue || !x.ParameterType.IsValueType))
+                        return m;
+                }
+            }
+            return null;
+        }
+
+        static void KoerKeywordSetup(Material mat, bool partikel)
+        {
+            try
+            {
+                var basis = FindKeywordSetup("BaseShaderGUI");
+                if (basis != null)
+                {
+                    var args = basis.GetParameters().Select((x, i) => i == 0 ? (object)mat : (x.HasDefaultValue ? x.DefaultValue : null)).ToArray();
+                    basis.Invoke(null, args);
+                }
+                if (partikel)
+                {
+                    var pg = FindKeywordSetup("ParticleGUI");
+                    if (pg != null)
+                    {
+                        var args = pg.GetParameters().Select((x, i) => i == 0 ? (object)mat : (x.HasDefaultValue ? x.DefaultValue : null)).ToArray();
+                        pg.Invoke(null, args);
+                    }
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[URP] keyword-opsætning fejlede for " + mat.name + ": " + e.Message); }
+        }
+
+        static string SafeRead(string p) { try { return File.ReadAllText(p); } catch { return ""; } }
+
+        // =====================================================================
+        // 7. Terræn (MapMagic) og tekstrapport
+        // =====================================================================
+
+        [MenuItem("Tools/AI/URP/7 · Ret terræn og skriv tekstrapport", false, 406)]
+        static void TerraenOgTekst()
+        {
+            var rp = GraphicsSettings.currentRenderPipeline;
+            if (rp == null || rp.GetType().Name != "UniversalRenderPipelineAsset")
+            {
+                EditorUtility.DisplayDialog("Terræn", "URP skal være aktiv først.", "OK");
+                return;
+            }
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var sb = new StringBuilder();
+            sb.AppendLine("Terræn og tekst  " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            sb.AppendLine();
+
+            // MapMagic (og andre værktøjer) spørger GraphicsSettings.defaultRenderPipeline.
+            // Står den tom, tror de at projektet er Built-in. Kvalitetsniveauerne vinder stadig.
+            if (GraphicsSettings.defaultRenderPipeline == null)
+            {
+                var pcvr = QualitySettings.GetRenderPipelineAssetAt(0) ?? rp;
+                GraphicsSettings.defaultRenderPipeline = pcvr;
+                AssetDatabase.SaveAssets();
+                sb.AppendLine("Graphics > Default Render Pipeline sat til '" + pcvr.name + "'. HUSK File > Save Project.");
+            }
+            else sb.AppendLine("Graphics > Default Render Pipeline: " + GraphicsSettings.defaultRenderPipeline.name);
+            var terrMat = GraphicsSettings.defaultRenderPipeline.defaultTerrainMaterial;
+            sb.AppendLine("URP-terrænmateriale: " + (terrMat != null ? terrMat.name + " (" + terrMat.shader.name + ")" : "NULL"));
+            sb.AppendLine();
+
+            var setup = EditorSceneManager.GetSceneManagerSetup();
+            var tekst = new StringBuilder();
+            var stereoCache = new Dictionary<Shader, string>();
+            foreach (var path in EditorBuildSettings.scenes.Select(x => x.path))
+            {
+                try
+                {
+                    var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                    int n = 0;
+                    foreach (var root in scene.GetRootGameObjects())
+                    {
+                        // Terræner
+                        foreach (var t in root.GetComponentsInChildren<Terrain>(true))
+                        {
+                            var m = t.materialTemplate;
+                            bool ok = m != null && m.shader != null && m.shader.name.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal);
+                            sb.AppendLine("  " + path + "  terræn '" + Sti(t.gameObject) + "': " +
+                                          (m == null ? "intet materiale" : m.name + " / " + (m.shader != null ? m.shader.name : "?")) + (ok ? "  OK" : ""));
+                            if (!ok && terrMat != null)
+                            {
+                                Undo.RecordObject(t, "URP-terræn");
+                                t.materialTemplate = terrMat;
+                                EditorUtility.SetDirty(t);
+                                sb.AppendLine("      -> " + terrMat.name);
+                                n++;
+                            }
+                        }
+                        // MapMagic gemmer sit eget terrænmateriale og sætter det på nye fliser.
+                        foreach (var c in root.GetComponentsInChildren<Component>(true))
+                        {
+                            if (c == null || c.GetType().Name != "MapMagicObject") continue;
+                            var tsF = c.GetType().GetField("terrainSettings");
+                            var ts = tsF != null ? tsF.GetValue(c) : null;
+                            var mF = ts != null ? ts.GetType().GetField("material") : null;
+                            if (mF == null) { sb.AppendLine("  MapMagic: kunne ikke finde terrainSettings.material"); continue; }
+                            var gammel = mF.GetValue(ts) as Material;
+                            sb.AppendLine("  " + path + "  MapMagic '" + Sti(c.gameObject) + "': " +
+                                          (gammel == null ? "intet" : gammel.name + " / " + (gammel.shader != null ? gammel.shader.name : "?")));
+                            if (terrMat != null && (gammel == null || gammel.shader == null || !gammel.shader.name.StartsWith("Universal Render Pipeline/", StringComparison.Ordinal)))
+                            {
+                                Undo.RecordObject(c, "URP-terræn");
+                                mF.SetValue(ts, terrMat);
+                                EditorUtility.SetDirty(c);
+                                sb.AppendLine("      -> " + terrMat.name);
+                                n++;
+                            }
+                        }
+                        // Tekst
+                        foreach (var c in root.GetComponentsInChildren<Component>(true))
+                        {
+                            if (c == null) continue;
+                            var tn = c.GetType().Name;
+                            if (tn != "Text" && tn != "TextMeshPro" && tn != "TextMeshProUGUI" && tn != "TextMesh") continue;
+                            Material mat = null;
+                            var mr = c.GetComponent<Renderer>();
+                            var pr = c.GetType().GetProperty("materialForRendering") ?? c.GetType().GetProperty("fontSharedMaterial");
+                            try { if (pr != null) mat = pr.GetValue(c, null) as Material; } catch { }
+                            if (mat == null && mr != null) mat = mr.sharedMaterial;
+                            var canvas = c.GetComponentInParent<Canvas>(true);
+                            string cv = canvas == null ? "ingen canvas" :
+                                "canvas " + canvas.rootCanvas.renderMode + (canvas.rootCanvas.worldCamera != null ? " cam=" + canvas.rootCanvas.worldCamera.name : "");
+                            string shn = mat != null && mat.shader != null ? mat.shader.name : "(intet materiale)";
+                            string st = mat != null && mat.shader != null ? Stereo(mat.shader, stereoCache) : "?";
+                            bool aktiv = c.gameObject.activeInHierarchy;
+                            tekst.AppendLine((st.StartsWith("NEJ", StringComparison.Ordinal) ? "!! " : "   ") +
+                                             Path.GetFileNameWithoutExtension(path) + "  " + tn + " '" + Sti(c.gameObject) + "'" + (aktiv ? "" : " (inaktiv)") +
+                                             "  shader=" + shn + "  stereo=" + st + "  " + cv);
+                        }
+                    }
+                    if (n > 0) { EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); sb.AppendLine("  gemt: " + path); }
+                }
+                catch (Exception e) { sb.AppendLine("FEJL " + path + ": " + e.Message); }
+            }
+            try { if (setup != null && setup.Length > 0) EditorSceneManager.RestoreSceneManagerSetup(setup); } catch { }
+
+            sb.AppendLine();
+            sb.AppendLine("## Tekst i build-scenerne  (!! = shaderen mangler stereo-makroer og tegnes kun i venstre øje)");
+            sb.Append(tekst);
+            File.WriteAllText(AiBridge.PathFor("urp-terraen-tekst.txt"), sb.ToString());
+            Debug.Log("[URP] Terræn rettet og tekstrapport skrevet. Se .ai/urp-terraen-tekst.txt");
+        }
+
+        static string Stereo(Shader sh, Dictionary<Shader, string> cache)
+        {
+            if (cache.TryGetValue(sh, out var v)) return v;
+            var sti = AssetDatabase.GetAssetPath(sh);
+            string res;
+            if (string.IsNullOrEmpty(sti) || sti.StartsWith("Resources/", StringComparison.Ordinal) || sti.StartsWith("Library/", StringComparison.Ordinal))
+                res = "indbygget";
+            else
+            {
+                string txt;
+                try { txt = File.ReadAllText(Path.GetFullPath(sti)); } catch { txt = null; }
+                if (txt == null) res = "?";
+                else if (sti.EndsWith(".shadergraph", StringComparison.OrdinalIgnoreCase)) res = "shadergraph";
+                else
+                {
+                    bool o = txt.Contains("UNITY_VERTEX_OUTPUT_STEREO");
+                    bool i = txt.Contains("UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO");
+                    bool id = txt.Contains("UNITY_SETUP_INSTANCE_ID");
+                    res = (o && i && id) ? "ja" : "NEJ (" + (o ? "" : "OUTPUT_STEREO ") + (i ? "" : "INITIALIZE ") + (id ? "" : "SETUP_INSTANCE_ID") + ") " + sti;
+                }
+            }
+            cache[sh] = res;
+            return res;
+        }
+
+        // =====================================================================
+        // 8. Quest-tuning
+        // =====================================================================
+
+        [MenuItem("Tools/AI/URP/8 · Tilpas Quest-assettet til standalone", false, 407)]
+        static void QuestTuning()
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("Quest-tuning  " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            sb.AppendLine();
+            int questIdx = Array.IndexOf(QualitySettings.names, "Quest");
+            var quest = questIdx >= 0 ? QualitySettings.GetRenderPipelineAssetAt(questIdx) : null;
+            if (quest == null) { EditorUtility.DisplayDialog("Quest-tuning", "Fandt ikke et URP-asset på kvalitetsniveauet 'Quest'.", "OK"); return; }
+
+            // HDR fra og MSAA 4x er Metas anbefaling til Quest. Skygger m.m. lod konverteren allerede sparsomme.
+            SaetFelt(quest, "m_SupportsHDR", 0, sb);
+            SaetFelt(quest, "m_MSAA", 4, sb);
+            SaetFelt(quest, "m_RequireOpaqueTexture", 0, sb);
+            SaetFelt(quest, "m_RequireDepthTexture", 0, sb);
+            SaetFelt(quest, "m_RenderScale", 1f, sb);
+
+            // Rendereren (delt med PCVR): "Always" giver en ekstra fuldskærmskopi pr. frame. Auto er standard.
+            var so = new SerializedObject(quest);
+            var list = so.FindProperty("m_RendererDataList");
+            for (int i = 0; list != null && i < list.arraySize; i++)
+            {
+                var r = list.GetArrayElementAtIndex(i).objectReferenceValue;
+                if (r != null) SaetFelt(r, "m_IntermediateTextureMode", 0, sb);
+            }
+            AssetDatabase.SaveAssets();
+
+            // Editoren skal bruge det kvalitetsniveau, build target'et selv ville vælge.
+            var bt = EditorUserBuildSettings.activeBuildTarget;
+            int oensket = bt == BuildTarget.Android ? questIdx : Array.IndexOf(QualitySettings.names, "PCVR");
+            if (oensket >= 0 && QualitySettings.GetQualityLevel() != oensket)
+            {
+                QualitySettings.SetQualityLevel(oensket, true);
+                sb.AppendLine("Editorens kvalitetsniveau sat til '" + QualitySettings.names[oensket] + "' (build target " + bt + ").");
+            }
+            else sb.AppendLine("Editorens kvalitetsniveau: " + QualitySettings.names[QualitySettings.GetQualityLevel()]);
+
+            sb.AppendLine();
+            sb.AppendLine("HUSK File > Save Project.");
+            File.WriteAllText(AiBridge.PathFor("urp-quest.txt"), sb.ToString());
+            Debug.Log("[URP] Quest-assettet tilpasset. Se .ai/urp-quest.txt");
+        }
+
+        static void SaetFelt(UnityEngine.Object o, string felt, float vaerdi, StringBuilder sb)
+        {
+            var so = new SerializedObject(o);
+            var p = so.FindProperty(felt);
+            if (p == null) { sb.AppendLine("  " + o.name + "." + felt + ": FINDES IKKE - sæt det i inspectoren"); return; }
+            string foer;
+            switch (p.propertyType)
+            {
+                case SerializedPropertyType.Boolean: foer = p.boolValue ? "1" : "0"; p.boolValue = vaerdi != 0f; break;
+                case SerializedPropertyType.Float: foer = p.floatValue.ToString(Inv); p.floatValue = vaerdi; break;
+                case SerializedPropertyType.Enum: foer = p.intValue.ToString(); p.intValue = (int)vaerdi; break;
+                default: foer = p.intValue.ToString(); p.intValue = (int)vaerdi; break;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(o);
+            // Læs tilbage, så loggen viser hvad der faktisk står.
+            var tjek = new SerializedObject(o).FindProperty(felt);
+            string efter = tjek.propertyType == SerializedPropertyType.Boolean ? (tjek.boolValue ? "1" : "0")
+                         : tjek.propertyType == SerializedPropertyType.Float ? tjek.floatValue.ToString(Inv) : tjek.intValue.ToString();
+            sb.AppendLine("  " + o.name + "." + felt + ": " + foer + " -> " + efter);
         }
 
         // =====================================================================

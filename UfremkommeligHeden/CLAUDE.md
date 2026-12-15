@@ -532,40 +532,84 @@ liste over sine assets, og vi brainstormer hvad der skal bygges videre på.
 Audit-rapporterne i `.ai/` er et godt udgangspunkt — særligt
 `audit-unused.txt`, som viser at Blaze AI (281 MB) slet ikke er i brug.
 
-### Built-in → URP
+### Built-in → URP (migreret 15. dec 2026)
 
-Projektet kører på **Built-in Render Pipeline**, ikke URP, selvom URP 17.3 er
-installeret med global settings og en volume profile. Intet pipeline-asset er
-tildelt: `m_CustomRenderPipeline` i GraphicsSettings er tom, og
-`customRenderPipeline` er tom på begge kvalitetsniveauer (`PCVR` og `Quest`).
-En URP-migrering er påbegyndt engang og aldrig gjort færdig.
+Projektet kører nu **URP 17.3**. Rollback-punkt: Mads' fulde kopi af
+projektmappen fra før migreringen (git dækker kun ~80 MB af ~6,4 GB).
 
-De eneste URP pipeline-assets i projektet er tre stykker i
-`Assets/Procedural Worlds/Gaia/Lighting/Content Resources/Universal Pipeline/`
-til URP 7.2, 8.2 og 10.0. De er ikke tildelt, de er forældede, og de ligger
-uden for git. **Tryk aldrig "Fix" på URP-regler i Project Validation** — den
-vil redigere en af dem, og det kan ikke rulles tilbage.
+Pipeline-assets ligger i `Assets/URPDefaultResources/`: `PCVR.asset` og
+`Quest.asset` (ét pr. kvalitetsniveau) med `Default_Forward_Renderer`.
+`Graphics → Default Render Pipeline` peger også på PCVR. **Det skal den** —
+se MapMagic-fælden nedenfor.
 
-**Materialeoptælling (målt 15. dec 2026).** Det er tallet der afgør omfanget:
+Værktøjet er `Assets/Editor/AI/AiUrpMigrering.cs`, menuen `Tools → AI → URP`:
+1 snapshot (kun på Built-in), 2 fjern Crest, 3 efterkontrol/reparation,
+4 genimporter modeller med indlejrede materialer, 5 erstat Unitys indbyggede
+materialer (`Default-Material` o.l.), 6 konverter resten (partikler, Standard,
+Legacy), 7 ret terræn + tekstrapport, 8 Quest-tuning. Punkt 3 og 7 kan køres igen når som
+helst; de skriver `.ai/urp-*.txt`. Snapshottet `.ai/urp-snapshot.tsv` er
+kildedata fra Built-in — overskriv det aldrig.
 
-| Shader | Materialer | Konverteres automatisk? |
-|---|---|---|
-| Unitys indbyggede (Standard m.fl.) | **592** | ja, af URP-konverteren |
-| Gaia `PW_General_Deferred` / `_Forward` | 33 | nej — Procedural Worlds har egne URP-udgaver |
-| AZURE Nature `AN_Surface` / `AN_Vegetation` | 34 | nej — skal undersøges |
-| Crest (Ocean + OceanInputs + eksempler) | ca. 30 | nej — Crest har en separat URP-udgave |
-| BNG `ColumnGlow` | 7 | lille, kan skrives om i hånden |
-| TextMesh Pro SDF-Mobile | 2 | ja, TMP følger med |
+**Hvad der blev gjort:**
+- **Crest er fjernet helt** (mappen slettet). Akselsverdens hav er nu en
+  simpel flade, `Hav (erstatter Crest)` ved y=-1 uden collider, materiale
+  `Assets/Materials/Hav (erstatter Crest).mat`. `UnderwaterRenderer` er
+  fjernet fra `CenterEyeAnchor`. Crest-fælden i XR-afsnittet kan dermed ikke
+  opstå igen fra den kant.
+- **AZURE Nature** er gen-importeret fra Asset Store (v1.2.0, URP-shaders).
+- **Gaia PW_General** er sat på URP Lit i hånden (vind og cover-lag tabt).
+- Unitys Render Pipeline Converter klarede kun 354 materialer. Partikler,
+  Legacy og en del Standard blev ladt urørt og klaret af punkt 6.
 
-I alt 752 materialer, hvoraf **79 procent er indbyggede** og klares af
-konverteren. Risikoen ligger i de tre pakker: Gaia, AZURE Nature og Crest.
-Crest er desuden allerede én gang årsag til at XR var dødt (se Crest-fælden),
-så den fortjener særlig opmærksomhed.
+**Fælder:**
+- **Readonly Material Converter hænger** i dette projekt (vinduet nulstilles
+  af URP's materialeopgradering midt i initialiseringen). Brug punkt 5.
+- **Konverteren sætter URP pr. kvalitetsniveau og lader Graphics stå tom.**
+  Tjek `GraphicsSettings.currentRenderPipeline`, ikke `defaultRenderPipeline`.
+- **MapMagic-fælden:** MapMagic laver selv terrænmaterialet ud fra
+  `GraphicsSettings.defaultRenderPipeline`. Står den tom, laver den
+  `Nature/Terrain/Standard` — terrænet bliver *gennemsigtigt*, ikke pink.
+  Materialet ligger indlejret i scenen, så ingen konverter ser det.
+- **Al UI kun i venstre øje i Single Pass Instanced** (multi-pass virkede)
+  var en forældet shader-cache efter pipeline-skiftet. Løsning: luk Unity,
+  slet `Library/ShaderCache`, åbn igen. Prøv det før du jagter shaders.
+- 109 modeller i build har **indlejrede FBX-materialer**. Konverteren rører
+  dem ikke; de skal genimporteres efter URP er aktiv (punkt 4).
+- Lyset er næsten kun realtime (Himlen har 2 bagte, JumpingScene 1 mixed),
+  men Baked GI er slået til overalt, og **LowPolyLand har lightmaps** (himmel-
+  lys bagt ind). Grep efter `m_Lightmapping` skal fjerne `\r` først —
+  scenerne har CRLF, og et mønster med `$` finder ellers ingenting.
+- **Generate Lighting sletter delt LightingData.** TutorialScenen hed engang
+  "Start scenen"; dens LightingData lå i `Scenes/Start scenen/` og blev delt
+  med OliverB, Himlen og RollMyBall. Generate Lighting i TutorialScenen lavede
+  `Scenes/TutorialScenen/` og slettede den gamle, så de tre stod uden
+  ambient lys (mørke). Ring world-mappens LightingData blev også slettet
+  (ingen scene brugte den). Tjek `m_LightingDataAsset` før du genererer.
+- **Ekstra lys pr. objekt:** Built-in tegnede lys ud over `pixelLightCount`
+  pr. vertex; URP dropper dem. Scener med mange punktlys (LowPolyLand 35,
+  TutorialScenen 19) bliver mørkere. PCVR bør have Per Object Limit 8.
+- 11 materialer stod på `Hidden/InternalErrorShader` allerede før migreringen.
 
-Unity har en skill til netop dette: `migrate-birp-to-urp` i `unity:using-unity`.
-Brug den frem for at improvisere.
+**Quest-tuning (punkt 8):** `Quest.asset` har HDR fra og MSAA 4x. Den delte
+renderer har `Intermediate Texture: Auto` (konverteren satte *Always*, som er
+en ekstra fuldskærmskopi pr. frame). PCVR står på HDR og MSAA 2x.
 
-Besluttet 8. dec 2026 at lade det ligge til VR kører. Et pipeline-skifte med
-Gaia, Crest, MapMagic og InfinityPBR i projektet er et selvstændigt stykke
-arbejde med materialekonvertering. Bemærk at Built-in er markeret deprecated
-fra Unity 6.5; projektet er på 6.3, så der er ingen hast.
+**Fælde:** editoren kørte på kvalitetsniveauet **Quest** selvom build target
+var Windows, så Link-tests brugte Quest-assettet. Et PC-build bruger PCVR
+(`m_PerPlatformDefaultQuality`). Punkt 8 sætter editoren efter build target;
+tjek `m_CurrentQuality` i `QualitySettings.asset` hvis Link-test og build ser
+forskellige ud.
+
+**Status ved stop 15. dec 2026 kl. 15** (lyset var halvvejs):
+1. Gendan i GitHub Desktop (Discard changes) de slettede filer i
+   `Scenes/Start scenen/` og `Scenes/HKI Ludus Island (Ring world)/`.
+2. Generate Lighting i Himlen, OliverB og RollMyBall — de peger stadig på
+   den slettede `f1173115` (Start scenen) og er derfor mørke.
+3. PCVR.asset → Lighting → Additional Lights → Per Object Limit fra 2 til 8.
+4. Nogle scener blev *for lyse* efter Generate Lighting — ikke undersøgt
+   endnu. Første mistanke: LowPolyLand, hvis lightmaps er bagt om under URP.
+5. Derefter: visuel gennemgang af elevscenerne i headset, AZURE-vegetation
+   i LowPolyLand (cutout, tosidede blade, vind), Quest-build med Multiview.
+
+Bemærk: `Assets/crest` lå faktisk i git (ikke kun lokalt, som Git-afsnittet
+siger). Sletningen står som ucommittet i GitHub Desktop.

@@ -34,7 +34,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     - _CoverageMask:
         m_Texture: {fileID: 2800000, guid: a8d1786156574934f98fdfc3e0cc8881, type: 3}
-        m_Scale: {x: 1, y: 1}
+        m_Scale: {x: 1.3, y: 1.3}
         m_Offset: {x: 0, y: 0}
     - _CoverageMask1:
         m_Texture: {fileID: 0}
@@ -104,19 +104,33 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
     m_Floats:
+    - _AlphaCutoff: 0.5
     - _BlendNormals: 1
     - _BumpScale: 1
     - _COVERAGE: 1
-    - _CoverageContrast: 0.655
-    - _CoverageFade: 0.279
+    - _CoverageContrast: 0.4
+    - _CoverageFade: 0.35
     - _CoverageFade1: 0.4
     - _CoverageLevel: -0.57
     - _CoverageLevel1: 0.3
     - _CoverageOverlayType: 0
-    - _CoverageSmoothness: 0.483
+    - _CoverageSmoothness: 0.2
     - _CoverageThickness: 1
-    - _CoverageThicknessLevel: 0.166
+    - _CoverageThicknessLevel: 0.5
     - _Cutoff: 0.5
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
@@ -129,6 +143,8 @@ Material:
     - _Mode: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.02
+    - _QueueControl: 0
+    - _QueueOffset: 0
     - _SNOW: 0
     - _Smoothness: 0.4
     - _SmoothnessTextureChannel: 0
