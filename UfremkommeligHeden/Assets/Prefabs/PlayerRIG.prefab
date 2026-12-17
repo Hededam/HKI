@@ -3921,7 +3921,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   EmulatorEnabled: 1
-  EditorOnly: 1
+  EditorOnly: 0
   RequireGameFocus: 1
   EmulatorActionSet: {fileID: -944628639613478452, guid: 27bafa1c7d8a77b47985ab70c0511986,
     type: 3}
@@ -10488,6 +10488,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ToggleObjectOnControllerButton
   Button: 24
+  KeyboardKey: 3
   ToggleObject: {fileID: 2703985750897601764}
 --- !u!1 &6100134719685664984
 GameObject:

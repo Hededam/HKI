@@ -396,6 +396,14 @@ namespace HKI.Galleri
             //
             // En flad model (et skjold, en plade) har ÉN lille akse og er
             // helt i orden. To eller tre er oedelagt.
+            // Kun bounds der er UBRUGELIGE afvises. Advarsler skriver vi, men
+            // springer ikke over: den 15. dec afviste jeg linjeformede bounds
+            // fordi sverdet froes - og aarsagen viste sig siden at vaere min
+            // egen GrabPhysics-indstilling. Et sverd ER langt og tyndt.
+            string advarsel = Tynd(b.size);
+            if (advarsel != null)
+                log.Append("    ").Append(label).Append(": ").Append(advarsel).Append('\n');
+
             string daarlig = Degenereret(b.size);
             if (daarlig != null)
             {
@@ -523,25 +531,35 @@ namespace HKI.Galleri
             //
             // Samme opsaetning som de fungerende GrabbableBallArm-objekter i
             // TutorialScenen: kinematisk, ingen tyngdekraft.
+            // Almindelig fysik, som paa alt andet man baerer rundt paa i
+            // TutorialScenen. Genstanden skal kunne tages med.
             var rb = model.GetComponent<Rigidbody>();
             if (rb == null) rb = Undo.AddComponent<Rigidbody>(model);
-            rb.isKinematic = true;
-            rb.useGravity = false;
-            rb.interpolation = RigidbodyInterpolation.None;
-            rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
+            rb.isKinematic = false;
+            rb.useGravity = true;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 
+            // Grabbable faar BNG's standardindstillinger. De virker paa
+            // brugerens egne haandplacerede genstande, og de skal ikke
+            // ændres uden en maalt grund.
+            //
+            // HISTORIK, saa fejlen ikke gentages: 10. dec satte jeg
+            // GrabPhysics til Kinematic (1) for at undgaa en formodet
+            // fysikeksplosion. Praemissen var forkert - elevmodellerne har 0
+            // collidere - og aendringen gav en ny fejl. Med Kinematic og
+            // ParentToHands = false lerper Grabbable.UpdateKinematicPhysics
+            // genstanden mod haanden hver frame i stedet for at foraeldre den:
+            //
+            //   movePosition(Vector3.Lerp(transform.position, destination, ...));
+            //   moveRotation(Quaternion.Lerp(transform.rotation, destRotation, ...));
+            //
+            // Genstanden haler altsaa efter haanden. Brugeren beskrev det som
+            // at sveerdet og guitaren "laggede rundt i luften", og beviset var
+            // at hans egen haandplacerede guitar IKKE gjorde det.
+            // Kinematic er til ting der sidder i et hylster, ikke til ting
+            // man baerer rundt.
             var grabbable = model.GetComponent(grabbableType) ?? Undo.AddComponent(model, grabbableType);
-
-            // GrabPhysics.Kinematic (1): baeres ved at flytte transformen i
-            // stedet for at skubbe til et fysiklegeme.
-            var mso = new SerializedObject(grabbable);
-            SetInt(mso, "GrabPhysics", 1);
-            // Haandmodellen maa ikke foraeldres ind under genstanden. Jeg
-            // satte den paa zonen men glemte den her, og det var netop den
-            // der fik haanden til at vokse med genstandens skala.
-            SetBool(mso, "ParentHandModel", false);
-            SetBool(mso, "ParentToHands", false);
-            mso.ApplyModifiedPropertiesWithoutUndo();
 
             // --- soklen ---
             // Zonen faar modellens navn med. Foer hed de alle "Snap", hvilket
@@ -623,16 +641,14 @@ namespace HKI.Galleri
                 if (snap.GetComponent(udtagType) == null) Undo.AddComponent(snap, udtagType);
             }
 
-            // BNG's egen hjemsendelse. Tabes modellen, glider den tilbage paa
-            // soklen efter et oejeblik. Den haandterer selv tyngdekraften.
-            var returType = FindType("BNG.ReturnToSnapZone");
-            if (returType != null)
-            {
-                var retur = model.GetComponent(returType) ?? Undo.AddComponent(model, returType);
-                var rso = new SerializedObject(retur);
-                SetProp(rso, "ReturnTo", zone);
-                rso.ApplyModifiedPropertiesWithoutUndo();
-            }
+            // INGEN automatisk hjemsendelse.
+            //
+            // Tidligere satte vi BNG's ReturnToSnapZone paa, saa en tabt
+            // genstand gled tilbage paa soklen af sig selv. Brugeren bad om
+            // at faa den fjernet: man skal kunne tage tingene MED sig rundt,
+            // og en genstand der selv vil hjem arbejder imod det. Soklens
+            // SnapZone staar stadig klar, saa man kan saette den tilbage
+            // bevidst - det er forskellen paa et galleri og en elastik.
 
         }
 
@@ -647,11 +663,21 @@ namespace HKI.Galleri
             float largest = Mathf.Max(d[0], Mathf.Max(d[1], d[2]));
             if (largest < 0.0005f) return "bounds er nul i alle akser";
 
+            return null;
+        }
+
+        // Ikke en fejl, men vaerd at vide: bounds der naesten ingen tykkelse
+        // har i to akser. Modellen kan sagtens vaere fin.
+        static string Tynd(Vector3 size)
+        {
+            float[] d = { size.x, size.y, size.z };
+            float largest = Mathf.Max(d[0], Mathf.Max(d[1], d[2]));
+            if (largest < 0.0005f) return null;
             int flade = 0;
             foreach (var x in d) if (x < largest * 0.01f) flade++;
-            if (flade >= 2) return "bounds er en linje, ikke et rumfang - meshet passer ikke til sine bounds";
-
-            return null;
+            if (flade < 2) return null;
+            return "bounds er naesten en linje (" + size.ToString("0.####")
+                 + ") - kontroller at modellen ser rigtig ud";
         }
 
         static long TaelTrekanter(GameObject go)

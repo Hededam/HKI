@@ -1,9 +1,11 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using BNG;
 
 /// <summary>
 /// Slaar et objekt til og fra med en controller-knap, laest direkte gennem
-/// BNG's InputBridge.
+/// BNG's InputBridge - eller med en tast paa tastaturet, saa klipbordet ogsaa
+/// kan aabnes i desktop-tilstand (VREmulator) uden headset.
 ///
 /// Hvorfor ikke ToggleActiveOnInputAction: den gaar gennem en
 /// InputActionReference, og bindings er navngivet efter controller-layoutet.
@@ -19,6 +21,9 @@ public class ToggleObjectOnControllerButton : MonoBehaviour
     [Tooltip("BackButtonDown = venstre controllers menu-knap, ét tryk")]
     public ControllerBinding Button = ControllerBinding.BackButtonDown;
 
+    [Tooltip("Tast der goer det samme uden headset. None = ingen tast.")]
+    public Key KeyboardKey = Key.Tab;
+
     [Tooltip("Objektet der skal skiftes mellem synligt og skjult")]
     public GameObject ToggleObject;
 
@@ -26,12 +31,17 @@ public class ToggleObjectOnControllerButton : MonoBehaviour
     {
         if (ToggleObject == null) return;
 
-        var bridge = InputBridge.Instance;
-        if (bridge == null) return;
+        bool pressed = false;
 
-        if (bridge.GetControllerBindingValue(Button))
-        {
+        var bridge = InputBridge.Instance;
+        if (bridge != null && bridge.GetControllerBindingValue(Button))
+            pressed = true;
+
+        var kb = Keyboard.current;
+        if (!pressed && KeyboardKey != Key.None && kb != null && kb[KeyboardKey].wasPressedThisFrame)
+            pressed = true;
+
+        if (pressed)
             ToggleObject.SetActive(!ToggleObject.activeSelf);
-        }
     }
 }

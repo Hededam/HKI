@@ -352,17 +352,35 @@ Samme mekanik som spillerens inventory-bælte, altså BNG:
 - `CanSwapItem` er sand, så enhver model kan stilles på enhver sokkel. Det er
   med vilje — eleverne skal kunne bytte om.
 
-**Udstillingsstykker simuleres ikke, og det er ikke til diskussion.**
-Modellen er kinematisk, uden tyngdekraft, og dens Grabbable staar paa
-`GrabPhysics: 1` (`Kinematic`). Samme opsaetning som de fungerende
-`GrabbableBallArm`-objekter i TutorialScenen.
+**Udstillingsstykker bruger ALMINDELIG fysik. Gor dem ikke kinematiske.**
+Rigidbody med tyngdekraft, ikke kinematisk, og Grabbable med BNG's
+standardindstillinger. Samme som alt andet man baerer rundt paa i
+TutorialScenen (`Box` bruger `GrabPhysics: 0`, de fleste andre `4`). Kun ting
+der SIDDER i et hylster, som `GrabbableBallArm`, bruger `1` (`Kinematic`).
 
-Grunden: en importeret FBX kan have hundredvis af dele og dermed hundredvis
-af `MeshCollider`s. `maze.fbx` i Patrik-mappen har 407 renderere. Laegger man
-én `Rigidbody` paa roden, bliver det ÉT fysiklegeme med hundredvis af
-kontaktpunkter, der falder ned paa soklen. PhysX bruger al tiden paa at loese
-dem, appen leverer ikke frames, og kompositoren viser et frosset billede som
-den reprojicerer - hvilket ser ud som om oejnene er byttet om.
+**Dette er en rettelse af min egen fejl, og den maa ikke gentages
+(17. dec 2026).** Den 10. dec satte jeg `GrabPhysics: 1` for at undgaa en
+formodet fysikeksplosion fra "407 MeshCollidere" paa maze.fbx. Praemissen var
+forkert: de 407 er RENDERERE, og elevmodellerne har 0 collidere. Aendringen
+loeste intet og skabte en ny fejl.
+
+Med `Kinematic` og `ParentToHands: false` lerper
+`Grabbable.UpdateKinematicPhysics` genstanden mod haanden hver frame i stedet
+for at foraeldre den til den:
+
+```
+movePosition(Vector3.Lerp(transform.position, destination, fractionOfJourney));
+moveRotation(Quaternion.Lerp(transform.rotation, destRotation, Time.deltaTime * 20));
+```
+
+Genstanden haler derfor efter haanden. Brugeren beskrev det som at sverdet og
+guitaren "laggede rundt i luften" - det var aldrig framerate. Beviset kom da
+han bemaerkede at hans EGEN haandplacerede guitar ikke gjorde det: samme
+model, anden opsaetning.
+
+**Ingen automatisk hjemsendelse.** `ReturnToSnapZone` blev fjernet 17. dec
+paa brugerens oensker: man skal kunne tage tingene MED sig. Soklens SnapZone
+staar stadig klar, saa man kan saette tingen tilbage bevidst.
 
 **Frysningen er IKKE loest (10. dec 2026).** Udelukket med maalinger og
 tests: trekantantal (inuk 3.620 virker, Patrik 56.237 froes), teksturer
@@ -613,3 +631,36 @@ forskellige ud.
 
 Bemærk: `Assets/crest` lå faktisk i git (ikke kun lokalt, som Git-afsnittet
 siger). Sletningen står som ucommittet i GitHub Desktop.
+
+## Desktop-tilstand (spil uden headset)
+
+Begge rigs (`PlayerRIG.prefab` og riget i `Himlen.unity`) har **allerede**
+BNG's `VREmulator`, konfigureret med `VRIF Emulator Actions`. Den slår kun
+til når `InputBridge.HMDActive` er falsk, så med headset er intet ændret.
+Med `EditorOnly = true` (standard) virker den kun i editoren: i et build
+springer `CheckPlayerControls()` bevægelsen over.
+
+`Tools → AI → Spiller → Desktop-tilstand` vender flaget for begge rigs
+(`Assets/Editor/Setup/DesktopModeSetup.cs`).
+
+Styring uden headset: WASD gå, Q/E drej, hold højre musetast for at se
+rundt, Alt/Ctrl hæv/sænk øjenhøjde, X/B højre/venstre grip (grib), Z/V
+højre/venstre trigger, F teleport, **Tab klipbordet** (tilføjet i
+`ToggleObjectOnControllerButton`, feltet `KeyboardKey`).
+
+`Assets/Scripts/DesktopInput.cs` lægger oven i: **Shift løb, Space hop**
+(skrives ind i InputBridge som A-knap og B-tryk, så de følger rigets
+`SprintInput`/`JumpInput` — derfor gør de intet i Himlen), og **venstre mus
+holdt nede tager fat i det man klikker på** (op til 5 m), slip giver slip.
+Ting i en SnapZone tages ud via `SnapZone.GrabEquipped`, ligesom en hånd i
+VR. Samme klik trykker på **lærred-knapper** (klipbordet: UI har ingen
+collidere, så strålen skydes mod hver knaps plan og testes mod dens rect) og
+på **fysiske `BNG.Button`** (`OnButtonDown`, `OnButtonUp` når musen slippes).
+En kort prik viser hvor man klikkede: grøn = ramte noget, hvid = intet. Scriptet opretter sig selv (`RuntimeInitializeOnLoadMethod`) og gør
+intet med headset på. Det har `DefaultExecutionOrder(-40)`: efter
+InputBridge (-50), før Grabber og SmoothLocomotion (0).
+
+Uafprøvet pr. 17. dec 2026: om klipbordets knapper kan rammes med
+`UIPointer` når hænderne står fast foran kameraet, og om et Windows-build
+med `Initialize XR on Startup` falder pænt tilbage til fladskærm når der
+ikke er nogen OpenXR-runtime/headset.

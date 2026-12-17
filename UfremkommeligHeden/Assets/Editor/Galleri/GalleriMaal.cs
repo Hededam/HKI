@@ -204,7 +204,7 @@ namespace HKI.Galleri
                          + (p.HarSkinned ? " [Skinned]" : "");
                 sb.Append(string.Format("{0,12}  {1,9}  {2,5}  {3,22}  {4,9}  {5}{6}\n",
                     Tal(p.Trekanter), Tal(p.Vertices), p.Renderere + "/" + p.Collidere,
-                    p.Maal.ToString("0.##"),
+                    p.Maal.ToString("0.####"),
                     p.Afstand.ToString("0.##", CultureInfo.InvariantCulture),
                     p.Navn, flag));
             }
