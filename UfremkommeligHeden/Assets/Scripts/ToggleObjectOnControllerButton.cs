@@ -21,6 +21,9 @@ public class ToggleObjectOnControllerButton : MonoBehaviour
     [Tooltip("BackButtonDown = venstre controllers menu-knap, ét tryk")]
     public ControllerBinding Button = ControllerBinding.BackButtonDown;
 
+    [Tooltip("Ekstra knap der goer det samme. X paa venstre controller: menu-knappen naar ikke altid frem, fx naar SteamVR er aktiv OpenXR-runtime")]
+    public ControllerBinding ExtraButton = ControllerBinding.XButtonDown;
+
     [Tooltip("Tast der goer det samme uden headset. None = ingen tast.")]
     public Key KeyboardKey = Key.Tab;
 
@@ -34,7 +37,7 @@ public class ToggleObjectOnControllerButton : MonoBehaviour
         bool pressed = false;
 
         var bridge = InputBridge.Instance;
-        if (bridge != null && bridge.GetControllerBindingValue(Button))
+        if (bridge != null && (bridge.GetControllerBindingValue(Button) || bridge.GetControllerBindingValue(ExtraButton)))
             pressed = true;
 
         var kb = Keyboard.current;

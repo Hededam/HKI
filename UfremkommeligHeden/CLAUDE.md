@@ -24,7 +24,7 @@ og skriver sit navn på et scorebord.
 | `Akselsverden` | Jetpack-flyvespil på en ø bygget med Gaia |
 | `JumpingScene` | Parkourbane lavet af en elev |
 | `Swarm` | Forsøg på en wave shooter |
-| `RollMyBall` | Spilleren bliver en kugle der ruller ned ad en rampe og samler point |
+| `RollMyBall` | En kugle triller på en kæmpe drejende torus, samler mønter og undgår træer og huse |
 | `EdderkoppeLand` | Arbejde med fobier, justerbart antal edderkopper |
 | `Himlen` | Scorebord når Tid eller Live rammer nul |
 
@@ -664,3 +664,47 @@ Uafprøvet pr. 17. dec 2026: om klipbordets knapper kan rammes med
 `UIPointer` når hænderne står fast foran kameraet, og om et Windows-build
 med `Initialize XR on Startup` falder pænt tilbage til fladskærm når der
 ikke er nogen OpenXR-runtime/headset.
+
+**SteamVR som runtime (25. dec 2026):** på hjemmecomputeren var SteamVR den
+aktive OpenXR-runtime, og venstre menu-knap nåede ikke frem til spillet.
+Klipbordet kan derfor også åbnes med **X** (`ExtraButton` på
+`ToggleObjectOnControllerButton`). Tjek linjen AKTIV RUNTIME i `.ai/xr-runtime.txt`.
+
+## RollMyBall (torus-banen, bygget 24. dec 2026)
+
+Idéen: banen er en kæmpe torus på højkant der langsomt drejer, med tyngdekraft
+ind mod røret. Kuglen triller på indersiden, men kan trille rundt til
+ydersiden, hvor omkredsen er større og farten derfor højere.
+
+- `Assets/Scripts/TorusRun.cs` er hele spillet. `Assets/Editor/Setup/TorusRunBuilder.cs`
+  bygger scenen: **Tools → AI → RollMyBall → Byg torus-banen**. Den kan køres
+  igen, men erstatter alt under objektet `RollMyBall - torus`. Log: `.ai/rollmyball.txt`.
+- **Ingen fysik.** Kuglens plads er to vinkler og en højde. Tilføj ikke
+  Rigidbody eller MeshCollider.
+- **Verden drejer, ikke spilleren.** Torussen ruller under en kugle der står
+  stille, så spillerens "op" aldrig ændrer sig (køresyge i VR).
+- Scenen har intet rig. Den bruger `PlayerRIG` fra `TheBackgroundScene` og
+  sætter `SmoothLocomotion.AllowInput = false` imens. Slå ikke komponenten
+  fra: så flytter BNG's `VREmulator` selv spilleren. Køres scenen alene,
+  bruges et testkamera.
+- **Vejen ud:** portalen "Hjem" dukker op ved siden af kuglen én gang pr. omgang (med vilje svær at få øje på, se `exitHints`),
+  og efter "SLUT" rejser B-knappen hjem. Holdes B inde i 1,5 sek., virker det også midt i spillet. Begge bruger `homeScene`.
+- **Puljen:** guldmønter giver XP og blå giver TID, men kun hvis man triller ud gennem
+  portalen. Dør man, eller bruger man B, er puljen tabt. Spillerens gamle XP og Tid røres
+  aldrig. Liv i minispillet er adskilt fra spillerens.
+- **Torussen vokser uden loft** (`growth`, renters rente). Kun meshet skaleres; ting på banen
+  flyttes med `basePos * growth` og vokser kun lidt (`ThingScale`), så de kan ses i tide. Alle meter-mål langs røret skal
+  ganges med `growth`. Planeterne skaleres med, så de ikke bliver slugt. Meshet laves fint
+  ved start (`FineTorus`), og det drejer ikke: teksturen glider hen over det.
+- **Mønter er sjældne** og lægges ud foran kuglen (`DropCoin`), ikke på forhånd.
+- **Verdener:** `ObstacleType.from` er sekundet hvor en ting låses op. Listen ligger i
+  `Worlds()` i byggeren (**Tilfoej verdener med elevernes modeller**), som springer modeller
+  over med mere end 12 dele eller 12.000 trekanter. Pointene ganges op hvert 30. sekund.
+- **Spøgelset** er den bedste tur (10 målinger i sekundet), gemt som `rollmyball_rekord.json`
+  i `Application.persistentDataPath`, altså pr. maskine og uden for git.
+- **Kræfter:** magnet, skjold og slowmotion (`DropPower`, `Give`). Slowmotion bruger `tempo`,
+  ikke `Time.timeScale`, så VR-hænderne ikke bliver langsomme.
+- **Portalen frister:** hver gang den passeres uden at blive brugt, vokser puljen med `portalBonus`.
+- Idéer til senere: point for at stryge tæt forbi, huller i torussen (og en tur inde i røret),
+  en kugle der vokser og kan knuse ting.
+- `BallControl.cs` og `FollowBall.cs` hører til det gamle forsøg og bruges ikke mere.

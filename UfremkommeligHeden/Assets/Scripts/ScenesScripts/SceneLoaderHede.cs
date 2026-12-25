@@ -56,7 +56,7 @@ public class SceneLoaderHede : MonoBehaviour
         for (int i = 0; i < sceneCount; i++)
         {
             Scene scene = SceneManager.GetSceneAt(i);
-            if (scenesToUnload.Contains(scene.name) && scene.name != TheBackgroundScene)
+            if ((scenesToUnload.Contains(scene.name) || scene.name == lastLoadedScene) && scene.name != TheBackgroundScene)
             {
                 Debug.Log("Unloading scene: " + scene.name);
                 SceneManager.UnloadSceneAsync(scene);
