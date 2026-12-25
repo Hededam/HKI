@@ -1210,7 +1210,7 @@ public class TorusRun : MonoBehaviour
             hud.text += Mathf.DeltaAngle(theta, exit.theta) < 0f ? "\nPortal hjem til venstre" : "\nPortal hjem til h\u00f8jre";
     }
 
-    static AudioClip Tone(string name, float from, float to, float seconds)
+    public static AudioClip Tone(string name, float from, float to, float seconds)
     {
         const int rate = 44100;
         int n = Mathf.CeilToInt(rate * seconds);

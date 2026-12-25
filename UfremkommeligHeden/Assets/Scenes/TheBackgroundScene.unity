@@ -292,7 +292,7 @@ MonoBehaviour:
   - OliverB
   - Himlen
   - RollMyBall
-  newSceneName: JumpingScene
+  newSceneName: RollMyBall
   sceneNameText: {fileID: 1984255140}
 --- !u!114 &225974084
 MonoBehaviour:

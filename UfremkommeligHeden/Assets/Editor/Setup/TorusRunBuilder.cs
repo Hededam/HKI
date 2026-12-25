@@ -479,7 +479,7 @@ namespace HKI.Setup
             log.AppendLine("  " + name + ": " + b.size.x.ToString("0.0") + " x " + b.size.y.ToString("0.0") + " x " + b.size.z.ToString("0.0") + " m");
         }
 
-        static Bounds Measure(GameObject go)
+        internal static Bounds Measure(GameObject go)
         {
             // Skabelonerne er slaaet fra, og saa er renderer.bounds ikke til at
             // stole paa. Regn fra meshene i stedet.

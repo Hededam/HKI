@@ -23,7 +23,7 @@ og skriver sit navn på et scorebord.
 | `LowPolyLand`, `OliverB` | Steder hvor elevernes assets lå |
 | `Akselsverden` | Jetpack-flyvespil på en ø bygget med Gaia |
 | `JumpingScene` | Parkourbane lavet af en elev |
-| `Swarm` | Forsøg på en wave shooter |
+| `Swarm`, `SwarmRuntime` | Wave shooter: lobby med våben og indstillinger, og selve banen |
 | `RollMyBall` | En kugle triller på en kæmpe drejende torus, samler mønter og undgår træer og huse |
 | `EdderkoppeLand` | Arbejde med fobier, justerbart antal edderkopper |
 | `Himlen` | Scorebord når Tid eller Live rammer nul |
@@ -708,3 +708,36 @@ ydersiden, hvor omkredsen er større og farten derfor højere.
 - Idéer til senere: point for at stryge tæt forbi, huller i torussen (og en tur inde i røret),
   en kugle der vokser og kan knuse ting.
 - `BallControl.cs` og `FollowBall.cs` hører til det gamle forsøg og bruges ikke mere.
+
+## JumpingScene (parkour, gjort spilbar 25. dec 2026)
+
+Elevens bane er uændret. Alt nyt ligger på objektet `Parkour (VR)`, som
+**Tools → AI → JumpingScene → Goer banen spilbar** laver (`ParkourBuilder.cs`, log i `.ai/parkour.txt`).
+
+- **Hvorfor den var død:** scripts som `Elevator`, `Goal` og `PlayerFlytMed` venter på
+  `OnCollisionEnter`. VR-spilleren er en `CharacterController`, og den udløser det ikke.
+  `Assets/Scripts/ParkourRun.cs` spørger i stedet selv, hvad spilleren står på og rører ved.
+  Samme fejl kan ramme andre scener med elevscripts.
+- Tagget `Kill` er lava. Man sendes til sidste checkpoint, og tiden løber videre.
+- Et nyt checkpoint giver 15 sek. TID, målene 60 og 120.
+- Rekorder ligger i `PlayerPrefs` (`parkour_rekord_0` og `_1`), altså pr. maskine.
+
+## Swarm (wave shooter, bygget forfra 25. dec 2026 - uafprøvet)
+
+`Swarm` er lobbyen (våbenbord, skydeskiver, indstillinger, START), `SwarmRuntime` er banen.
+**Tools → AI → Swarm → Byg lobby og bane** laver begge (`SwarmBuilder.cs`, log i `.ai/swarm.txt`) og kan køres igen.
+Den erstatter kun `Swarm - lobby` og `Swarm - bane`; det gamle i scenerne er slået fra, ikke slettet.
+**Proev Swarm nu** starter fra `TheBackgroundScene` og rejser selv til lobbyen.
+Portalen i TutorialScenen er slået fra, indtil **Aabn portalen i TutorialScenen** køres.
+
+- Kode i `Assets/Scripts/SwarmScript/Swarm*.cs`. De gamle (`Enemy`, `EnemySpawner`, `EnemyDamage`, `Life`) bruges ikke mere.
+- **Fjenderne** og deres tal står i `Kinds()` i byggeren. Modeller uden animation (elevernes) hopper eller svæver.
+- **Ingen NavMesh og ikke Blaze AI.** Fjenderne styrer selv uden om `SwarmGame.pillars`.
+- Fjender ligger på laget `ignore-player-col`, så de ikke skubber til spilleren. BNG's våben rammer ikke det lag
+  som standard; `SwarmPlayer.PrepareWeapons` retter det hvert sekund.
+- `SwarmTarget` arver fra `BNG.Damageable`, så BNG's våben kan ramme uden at pakken ændres.
+- **Edderkopper der går sidelæns:** InfinityPBR-prefabs har `Apply Root Motion` slået til. Det skal være fra. `SwarmEnemy`
+  måler desuden retningen fra bagkrop til hoved og drejer modellen på plads. Prøv det samme i EdderkoppeLand.
+- Nye objekter havner i den aktive scene, som er `TheBackgroundScene`. Instantiate skal derfor have en forælder i egen scene.
+- Drab giver XP og TID med det samme. Død fører til Himlen (`deathLeadsToHimlen`), sejr tilbage til lobbyen.
+- Rekorder: `PlayerPrefs` `swarm_rekord_0` til `_2`, én pr. sværhedsgrad.

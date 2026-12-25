@@ -28,6 +28,11 @@ public class PlayerXp : MonoBehaviour
 
     private void Update()
     {
+        // Naar Tiden loeber ud, skiftes der til Himlen, og armbaandet forsvinder, men
+        // dette objekt lever videre (DontDestroyOnLoad). Uden armbaand er spillet slut:
+        // stop her, ellers kommer der en fejl i hver eneste frame.
+        if (xpText == null || healthText == null || PlayTimeLeftText == null || tmpPlayTimeText == null) return;
+
         // Decrease the PlayTimeLeft by the time passed since the last frame
         PlayTimeLeft -= Time.deltaTime;
 
