@@ -268,6 +268,8 @@ De tilsvarende knapper på klipbordet (`DebugMenu`) er slået inaktive —
 `Button (EdderkoppeLand)`, `Button (Swarm)`, `Button (Matmatik)`. En grå knap
 dér betyder altså "sat på pause", ikke "i stykker".
 
+**EdderkoppeLand er bygget om 26. dec 2026, se afsnittet nederst.** Det næste er historik.
+
 **EdderkoppeLand bygges om forfra.** Besluttet 9. dec 2026 efter et forsøg
 på at lappe den. Hvad vi nåede at finde ud af, så næste forsøg ikke starter
 forfra:
@@ -744,3 +746,15 @@ Portalen i TutorialScenen er slået fra, indtil **Aabn portalen i TutorialScenen
 - **Lyd:** `Saet lyde paa` (`SwarmSoundSetup.cs`) finder lydene i InfinityPBR, BNG, Blaze, Gaia og `Audio/Sounds` og sætter
   dem på uden at bygge scenerne om. Styrkerne er sat efter målt lydstyrke. `SwarmSounds` afspiller dem i 3D; skridt viger for
   vigtigere lyde. Væsner uden lydfiler (ugle, hjerne-æg, dino, flodhjørning) får beregnede lyde fra `SwarmSynth`.
+
+## EdderkoppeLand (bygget om 26. dec 2026 - uafprøvet)
+
+En stue til at øve sig på edderkoppefobi i små skridt. **Tools → AI → EdderkoppeLand → Byg stuen** laver objektet
+`EdderkoppeLand - ny` (`EdderkoppeBuilder.cs`, log i `.ai/edderkoppeland.txt`) og slår det gamle forsøg fra. Stuen er urørt.
+**Proev nu** starter spillet derinde. Knappen på klipbordet åbnes med **Aabn knappen paa klipbordet**.
+
+- **Reglen for alt derinde:** brugeren har styringen. Intet sker uden et tryk, STOP er altid inden for rækkevidde, nye edderkopper
+  dukker op langt væk, og de holder den afstand der står på panelet. Lyd er fra som standard. TID står stille. Tilføj ikke chok.
+- `EdderkoppeRum.cs` styrer niveauer og panel. Trinene står i `Levels()` i byggeren.
+- `EdderkoppeKryb.cs` kravler med stråler på usynlige flader (laget `ignore-player-col`), også på vægge og møbler. Ingen NavMesh.
+- `EdderkoppeWander`, `EdderkoppeAnimation`, `EdderkoppeSpawner` og `NiveauKnap` hører til det gamle og bruges ikke mere.

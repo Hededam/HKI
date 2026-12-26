@@ -9,6 +9,8 @@ public class SwarmButton : BNG.Button
 {
     [Tooltip("Pladen der skydes paa og bliver trykket ind")]
     public Transform plate;
+    [Tooltip("Hvor langt pladen trykkes ind (meter)")]
+    public float pushDepth = 0.04f;
     [Tooltip("Tom = et bip")]
     public AudioClip clickClip;
 
@@ -36,7 +38,7 @@ public class SwarmButton : BNG.Button
     void Update()
     {
         push = Mathf.MoveTowards(push, 0f, Time.deltaTime * 5f);
-        if (plate != null) plate.localPosition = rest + Vector3.forward * (0.04f * push);
+        if (plate != null) plate.localPosition = rest + Vector3.forward * (pushDepth * push);
     }
 
     void OnTriggerEnter(Collider other)

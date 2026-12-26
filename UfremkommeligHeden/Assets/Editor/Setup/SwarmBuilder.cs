@@ -850,7 +850,7 @@ namespace HKI.Setup
     [InitializeOnLoad]
     static class SwarmQuickStart
     {
-        const string Key = "HKI.SwarmQuickStart";
+        const string Key = "HKI.SwarmQuickStart", Target = "HKI.SwarmQuickStart.Scene";
 
         static double began = EditorApplication.timeSinceStartup;
 
@@ -860,12 +860,15 @@ namespace HKI.Setup
         }
 
         [MenuItem("Tools/AI/Swarm/Proev Swarm nu", false, 321)]
-        static void Go()
+        static void GoSwarm() { Go("Swarm"); }
+
+        internal static void Go(string scene)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             EditorSceneManager.OpenScene("Assets/Scenes/TheBackgroundScene.unity", OpenSceneMode.Single);
             SessionState.SetBool(Key, true);
+            SessionState.SetString(Target, scene);
             began = EditorApplication.timeSinceStartup;
             EditorApplication.update -= Wait;
             EditorApplication.update += Wait;
@@ -883,7 +886,7 @@ namespace HKI.Setup
             var start = SceneManager.GetSceneByName("TutorialScenen");
             if (!start.IsValid() || !start.isLoaded || Time.timeSinceLevelLoad < 1f) return;
             Stop();
-            SwarmPlayer.Travel(start, "Swarm");
+            SwarmPlayer.Travel(start, SessionState.GetString(Target, "Swarm"));
         }
 
         static void Stop()
