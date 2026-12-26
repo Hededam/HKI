@@ -42,6 +42,7 @@ namespace HKI.Setup
             {
                 Folders();
                 var grenade = Grenade();
+                SwarmSoundSetup.Grenade(grenade, log);
 
                 var arena = EditorSceneManager.OpenScene(ArenaPath, OpenSceneMode.Single);
                 log.AppendLine("BANE");
@@ -194,6 +195,7 @@ namespace HKI.Setup
             var holder = Child(root, "Skabeloner", Vector3.zero);
             holder.gameObject.SetActive(false);
             Kinds(game, holder);
+            SwarmSoundSetup.Arena(game, log);
 
             var shot = Shape(PrimitiveType.Sphere, "Skud", holder, Vector3.zero, Vector3.one * 0.32f,
                              Mat("Skud", new Color(0.45f, 1f, 0.25f), 0.4f, 2f, null), true);
@@ -590,6 +592,7 @@ namespace HKI.Setup
             }
 
             Portal(root, new Vector3(0f, 0f, -7.2f));
+            SwarmSoundSetup.Lobby(lobby, log);
             SceneStuff(scene, lobby.standPoint.position);
             EditorUtility.SetDirty(lobby);
         }

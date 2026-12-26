@@ -9,6 +9,8 @@ public class SwarmButton : BNG.Button
 {
     [Tooltip("Pladen der skydes paa og bliver trykket ind")]
     public Transform plate;
+    [Tooltip("Tom = et bip")]
+    public AudioClip clickClip;
 
     public Action pressed;
 
@@ -27,7 +29,7 @@ public class SwarmButton : BNG.Button
             if (target != null) target.hit += (damage, where, melee) => Press();
         }
         sound = SwarmPlayer.Sound(gameObject, 0.35f);
-        click = TorusRun.Tone("Klik", 500f, 750f, 0.09f);
+        click = clickClip != null ? clickClip : TorusRun.Tone("Klik", 500f, 750f, 0.09f);
         ready = Time.time + 1f;
     }
 

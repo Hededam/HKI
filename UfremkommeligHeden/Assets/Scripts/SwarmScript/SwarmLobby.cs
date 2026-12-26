@@ -18,6 +18,9 @@ public class SwarmLobby : MonoBehaviour
     [Tooltip("Skydeskiver at oeve sig paa")]
     public List<SwarmTarget> targets = new List<SwarmTarget>();
     public string arenaScene = "SwarmRuntime";
+    [Header("Lyd")]
+    public AudioClip ambienceClip;
+    public AudioClip targetClip;
 
     readonly SwarmAmbience ambience = new SwarmAmbience();
     readonly Dictionary<SwarmTarget, float> tilt = new Dictionary<SwarmTarget, float>();
@@ -34,7 +37,14 @@ public class SwarmLobby : MonoBehaviour
         lightButton.pressed += () => { SwarmSettings.light = Next(SwarmSettings.light, SwarmSettings.Lights.Length); Show(); };
         start.pressed += Go;
         sound = SwarmPlayer.Sound(gameObject, 0.35f);
-        ding = TorusRun.Tone("Skive", 1400f, 1100f, 0.25f);
+        ding = targetClip != null ? targetClip : TorusRun.Tone("Skive", 1400f, 1100f, 0.25f);
+        if (ambienceClip != null)
+        {
+            var birds = SwarmPlayer.Sound(gameObject, 0.9f);
+            birds.clip = ambienceClip;
+            birds.loop = true;
+            birds.Play();
+        }
         foreach (var t in targets)
         {
             var mine = t;

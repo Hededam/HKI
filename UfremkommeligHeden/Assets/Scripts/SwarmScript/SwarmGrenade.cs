@@ -15,6 +15,8 @@ public class SwarmGrenade : BNG.GrabbableEvents
     public Material flash;
     [Tooltip("Ekstra effekt, for eksempel roeg. Kan vaere tom")]
     public GameObject effect;
+    [Tooltip("Tom = et beregnet brag")]
+    public AudioClip boomClip;
 
     float left = -1f, nextBeep;
     bool thrown, exploded;
@@ -28,7 +30,7 @@ public class SwarmGrenade : BNG.GrabbableEvents
         sound = SwarmPlayer.Sound(gameObject, 0.7f);
         sound.spatialBlend = 0.6f;
         beep = TorusRun.Tone("Bip", 1200f, 1200f, 0.06f);
-        boom = SwarmPlayer.Boom("Brag", 1.1f, 0.02f);
+        boom = boomClip != null ? boomClip : SwarmPlayer.Boom("Brag", 1.1f, 0.02f);
     }
 
     public override void OnTriggerDown()
@@ -130,7 +132,7 @@ public class SwarmGrenade : BNG.GrabbableEvents
         }
         Destroy(ball);
         Destroy(mat);
-        yield return new WaitForSeconds(1.5f);
+        yield return new WaitForSeconds(2.2f);
         Destroy(gameObject);
     }
 }

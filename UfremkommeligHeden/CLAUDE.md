@@ -722,7 +722,7 @@ Elevens bane er uændret. Alt nyt ligger på objektet `Parkour (VR)`, som
 - Et nyt checkpoint giver 15 sek. TID, målene 60 og 120.
 - Rekorder ligger i `PlayerPrefs` (`parkour_rekord_0` og `_1`), altså pr. maskine.
 
-## Swarm (wave shooter, bygget forfra 25. dec 2026 - uafprøvet)
+## Swarm (wave shooter, bygget forfra 25. dec 2026)
 
 `Swarm` er lobbyen (våbenbord, skydeskiver, indstillinger, START), `SwarmRuntime` er banen.
 **Tools → AI → Swarm → Byg lobby og bane** laver begge (`SwarmBuilder.cs`, log i `.ai/swarm.txt`) og kan køres igen.
@@ -741,3 +741,6 @@ Portalen i TutorialScenen er slået fra, indtil **Aabn portalen i TutorialScenen
 - Nye objekter havner i den aktive scene, som er `TheBackgroundScene`. Instantiate skal derfor have en forælder i egen scene.
 - Drab giver XP og TID med det samme. Død fører til Himlen (`deathLeadsToHimlen`), sejr tilbage til lobbyen.
 - Rekorder: `PlayerPrefs` `swarm_rekord_0` til `_2`, én pr. sværhedsgrad.
+- **Lyd:** `Saet lyde paa` (`SwarmSoundSetup.cs`) finder lydene i InfinityPBR, BNG, Blaze, Gaia og `Audio/Sounds` og sætter
+  dem på uden at bygge scenerne om. Styrkerne er sat efter målt lydstyrke. `SwarmSounds` afspiller dem i 3D; skridt viger for
+  vigtigere lyde. Væsner uden lydfiler (ugle, hjerne-æg, dino, flodhjørning) får beregnede lyde fra `SwarmSynth`.

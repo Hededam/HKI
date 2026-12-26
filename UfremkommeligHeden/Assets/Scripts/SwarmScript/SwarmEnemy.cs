@@ -27,6 +27,8 @@ public class SwarmKind
     [Header("Animation. Tom = modellen hopper af sted")]
     public string runState = "", attackState = "", dieState = "";
     public float attackSeconds = 0.9f;
+    [Header("Lyd")]
+    public SwarmVoice voice = new SwarmVoice();
 }
 
 /// <summary>
@@ -50,7 +52,8 @@ public class SwarmEnemy : MonoBehaviour
     Renderer[] skins;
     MaterialPropertyBlock red;
     Vector3 pivotRest;
-    float health, age, timer, shoot, strafe, wobble, flash, meleeReady, speed, height;
+    float health, age, timer, shoot, strafe, wobble, flash, meleeReady, speed, height, stepLeft, callLeft, cryReady;
+    int hops;
     bool bitten, flashing;
     int current;
 
@@ -93,12 +96,21 @@ public class SwarmEnemy : MonoBehaviour
         if (animator != null)
         {
             animator.applyRootMotion = false;   // ellers skrider den af sted paa egen haand
+            animator.fireEvents = false;        // pakkens fodtrin kalder et script, vi ikke bruger
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.Rebind();
             foreach (var p in animator.parameters)
                 if (p.name == "locomotion" && p.type == AnimatorControllerParameterType.Float) animator.SetFloat("locomotion", 1f);
         }
         Play(kind.runState, 0f);
+        stepLeft = 0.5f;
+        cryReady = 0f;
+        callLeft = kind.boss ? 0.4f : UnityEngine.Random.Range(1f, 6f);
+    }
+
+    bool Say(SwarmSound s, bool minor)
+    {
+        return game.Sounds != null && game.Sounds.At(s, Center, minor, kind.boss ? 2.5f : 1f);
     }
 
     static Quaternion Look(Vector3 dir)
@@ -137,6 +149,12 @@ public class SwarmEnemy : MonoBehaviour
 
         if (game.Over) { Move(-dir * 0.3f, dir, dt); return; }
         if (kind.shootEvery > 0f && age > 1f) Shoot(dt, away);
+        callLeft -= dt;
+        if (callLeft <= 0f)
+        {
+            callLeft = UnityEngine.Random.Range(4f, 10f);
+            Say(kind.voice.call, !kind.boss);
+        }
 
         if (state == State.Attack)
         {
@@ -171,7 +189,7 @@ public class SwarmEnemy : MonoBehaviour
             timer = 0f;
             bitten = false;
             Play(kind.attackState, 0.1f);
-            game.Bark(transform.position);
+            if (!Say(kind.voice.attack, false)) game.Bark(transform.position);
         }
         else Move(away > kind.reach * 0.8f ? dir : Vector3.zero, dir, dt);
 
@@ -245,6 +263,15 @@ public class SwarmEnemy : MonoBehaviour
         var face = kind.flying || dir.sqrMagnitude < 0.01f ? toPlayer : dir;
         transform.rotation = Quaternion.Slerp(transform.rotation, Look(face), 1f - Mathf.Exp(-7f * dt));
 
+        if (animator != null && dir.sqrMagnitude > 0.05f)
+        {
+            stepLeft -= dt;
+            if (stepLeft <= 0f)
+            {
+                stepLeft = kind.voice.stepEvery * UnityEngine.Random.Range(0.8f, 1.2f);
+                if ((p - game.Feet).sqrMagnitude < 20f * 20f) Say(kind.voice.step, true);
+            }
+        }
         if (animator == null)
         {
             // Elevernes modeller har ingen animationer, saa de hopper eller svaever
@@ -252,6 +279,8 @@ public class SwarmEnemy : MonoBehaviour
             if (kind.flying) pivot.localRotation = Quaternion.Euler(Mathf.Sin(t * 0.5f) * 6f, 0f, Mathf.Sin(t) * 12f);
             else
             {
+                int landed = (int)(t / Mathf.PI);
+                if (landed != hops) { hops = landed; Say(kind.voice.step, true); }
                 pivot.localPosition = pivotRest + Vector3.up * (Mathf.Abs(Mathf.Sin(t)) * kind.size * 0.28f);
                 pivot.localRotation = Quaternion.Euler(Mathf.Sin(t * 2f) * 6f, 0f, Mathf.Sin(t) * 5f);
             }
@@ -281,7 +310,8 @@ public class SwarmEnemy : MonoBehaviour
         shoot -= dt;
         if (shoot > 0f || away > 24f) return;
         shoot = kind.shootEvery * UnityEngine.Random.Range(0.8f, 1.3f);
-        game.Fire(Center + transform.forward * (HitRadius + 0.2f), kind.boss ? kind.damage * 0.6f : kind.damage);
+        bool heard = Say(kind.voice.shoot, false);
+        game.Fire(Center + transform.forward * (HitRadius + 0.2f), kind.boss ? kind.damage * 0.6f : kind.damage, heard);
     }
 
     // ------------------------------------------------------------------
@@ -304,13 +334,15 @@ public class SwarmEnemy : MonoBehaviour
         {
             if (!kind.boss) transform.position += (transform.position - game.Feet).normalized * 0.12f;
             game.Tick();
+            if (Time.time > cryReady) { cryReady = Time.time + 0.25f; Say(kind.voice.hurt, false); }
             return;
         }
         state = State.Dying;
         timer = 0f;
+        bool cried = Say(kind.voice.death, false);
         body.enabled = false;
         Play(kind.dieState, 0.1f);
-        game.Killed(this);
+        game.Killed(this, cried);
     }
 
     void Dying()

@@ -73,6 +73,7 @@ public class SwarmGame : MonoBehaviour
 
     public bool Over { get; private set; }
     public List<SwarmEnemy> Enemies { get { return enemies; } }
+    public SwarmSounds Sounds { get; private set; }
 
     /// Der hvor spilleren staar (hovedet, projiceret ned paa gulvet)
     public Vector3 Feet
@@ -106,6 +107,8 @@ public class SwarmGame : MonoBehaviour
         foreach (var t in torches) if (t != null) t.enabled = SwarmSettings.Night;
 
         sound = SwarmPlayer.Sound(gameObject, 0.4f);
+        Sounds = GetComponent<SwarmSounds>();
+        if (Sounds != null) Sounds.Background(SwarmSettings.Night);
         hitClip = TorusRun.Tone("Ramt", 900f, 700f, 0.05f);
         killClip = TorusRun.Tone("Drab", 500f, 120f, 0.22f);
         hurtClip = TorusRun.Tone("Av", 160f, 50f, 0.35f);
@@ -149,7 +152,7 @@ public class SwarmGame : MonoBehaviour
             }
             bool boss = queue.Exists(k => k.boss);
             News("B\u00f8lge " + wave + (boss ? "\nBOSS!" : ""), 3.5f);
-            sound.PlayOneShot(waveClip);
+            Cue(Sounds != null ? Sounds.wave : null, waveClip);
 
             float next = 1.5f;
             while (!Over && (queue.Count > 0 || CountAlive() > 0))
@@ -172,7 +175,7 @@ public class SwarmGame : MonoBehaviour
             if (SwarmSettings.Waves > 0 && wave >= SwarmSettings.Waves) { yield return Win(); yield break; }
 
             News("B\u00f8lge " + wave + " klaret!  +" + bonus, 4f);
-            sound.PlayOneShot(giftClip);
+            Cue(Sounds != null ? Sounds.gift : null, giftClip);
             foreach (var r in grenadeRacks) if (r != null) r.stock = Mathf.Min(r.stock + 1, 3);
             var gift = DropHealth();
             for (float t = pauseSeconds; t > 0f && !Over; t -= Time.deltaTime)
@@ -268,7 +271,13 @@ public class SwarmGame : MonoBehaviour
         sound.PlayOneShot(barkClip, 0.5f);
     }
 
-    public void Killed(SwarmEnemy e)
+    /// Den rigtige lyd, eller et bip hvis der ikke er sat lyde paa
+    void Cue(SwarmSound real, AudioClip beep)
+    {
+        if (Sounds == null || !Sounds.Here(real)) sound.PlayOneShot(beep);
+    }
+
+    public void Killed(SwarmEnemy e, bool heard)
     {
         kills++;
         combo++;
@@ -280,7 +289,7 @@ public class SwarmGame : MonoBehaviour
             playerXp.GainXP(e.kind.xp);
             playerXp.PlayTimeLeft += e.kind.seconds;
         }
-        sound.PlayOneShot(killClip);
+        sound.PlayOneShot(killClip, heard ? 0.35f : 1f);
         if (e.kind.boss) News(e.kind.name + " er besejret!", 3f);
         else if (combo % 5 == 0) News(combo + " i tr\u00e6k!  x" + times, 1.5f);
     }
@@ -292,7 +301,7 @@ public class SwarmGame : MonoBehaviour
         int d = Mathf.Max(1, Mathf.RoundToInt(damage * SwarmSettings.Hard(0.6f, 1f, 1.4f)));
         health = playerXp != null ? playerXp.health : health;
         combo = 0;
-        sound.PlayOneShot(hurtClip);
+        Cue(Sounds != null ? Sounds.playerHurt : null, hurtClip);
         SwarmPlayer.Vibrate(0.8f, 0.2f);
         if (playerXp != null) playerXp.ShowDamageEffect();   // det roede blink
         if (health - d <= 0)
@@ -308,7 +317,7 @@ public class SwarmGame : MonoBehaviour
     void Heal(int amount)
     {
         SetHealth(Mathf.Min(100, (playerXp != null ? playerXp.health : health) + amount));
-        sound.PlayOneShot(giftClip);
+        Cue(Sounds != null ? Sounds.gift : null, giftClip);
         News("+" + amount + " liv", 1.5f);
     }
 
@@ -331,7 +340,7 @@ public class SwarmGame : MonoBehaviour
     // ------------------------------------------------------------------
     // Skud fra fjender. De er langsomme, og man kan skyde dem ned.
 
-    public void Fire(Vector3 from, float damage)
+    public void Fire(Vector3 from, float damage, bool heard)
     {
         if (shotTemplate == null || Over) return;
         Shot s;
@@ -347,7 +356,7 @@ public class SwarmGame : MonoBehaviour
         s.damage = damage;
         s.t.gameObject.SetActive(true);
         shots.Add(s);
-        sound.PlayOneShot(shotClip, 0.6f);
+        if (!heard) sound.PlayOneShot(shotClip, 0.6f);
     }
 
     void MoveShots(float dt)
@@ -488,7 +497,8 @@ public class SwarmGame : MonoBehaviour
         ClearShots();
         bool best = SwarmSettings.Save(score, wave, true);
         SetHealth(100);
-        sound.PlayOneShot(winClip);
+        Cue(Sounds != null ? Sounds.win : null, winClip);
+        if (Sounds != null) Sounds.Here(Sounds.cheer);
         status = "";
         News("DU KLAREDE DET!\n" + score + " point" + (best ? "   NY REKORD!" : "")
              + "\n<size=60%>Tilbage til lobbyen om lidt</size>", 60f);
@@ -501,14 +511,19 @@ public class SwarmGame : MonoBehaviour
         Over = true;
         ClearShots();
         bool best = SwarmSettings.Save(score, wave, false);
-        sound.PlayOneShot(loseClip);
+        Cue(Sounds != null ? Sounds.lose : null, loseClip);
         status = "";
         News("DU BLEV OVERMANDET\nB\u00f8lge " + wave + "   " + score + " point" + (best ? "   NY REKORD!" : ""), 60f);
         yield return new WaitForSeconds(5f);
 
         SetHealth(100);
         string heaven = playerXp != null && !string.IsNullOrEmpty(playerXp.Himlen) ? playerXp.Himlen : "Himlen";
-        if (deathLeadsToHimlen && Application.CanStreamedLevelBeLoaded(heaven)) SceneManager.LoadScene(heaven);
+        if (deathLeadsToHimlen && Application.CanStreamedLevelBeLoaded(heaven))
+        {
+            // Fra Himlen starter spillet forfra i TutorialScenen. Hylstrene bruger navnet her
+            SceneLoaderHede.lastLoadedScene = "TutorialScenen";
+            SceneManager.LoadScene(heaven);
+        }
         else SwarmPlayer.Travel(gameObject.scene, lobbyScene);
     }
 
