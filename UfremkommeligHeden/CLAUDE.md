@@ -753,8 +753,10 @@ En stue til at øve sig på edderkoppefobi i små skridt. **Tools → AI → Edd
 `EdderkoppeLand - ny` (`EdderkoppeBuilder.cs`, log i `.ai/edderkoppeland.txt`) og slår det gamle forsøg fra. Stuen er urørt.
 **Proev nu** starter spillet derinde. Knappen på klipbordet åbnes med **Aabn knappen paa klipbordet**.
 
-- **Reglen for alt derinde:** brugeren har styringen. Intet sker uden et tryk, STOP er altid inden for rækkevidde, nye edderkopper
-  dukker op langt væk, og de holder den afstand der står på panelet. Lyd er fra som standard. TID står stille. Tilføj ikke chok.
-- `EdderkoppeRum.cs` styrer niveauer og panel. Trinene står i `Levels()` i byggeren.
+- **Reglen for alt derinde:** brugeren har styringen. Intet sker uden et tryk, alle kan sendes væk på et øjeblik, nye edderkopper
+  dukker op langt væk, og de holder den afstand niveauet lover. Lyd er fra som standard. TID står stille. Tilføj ikke chok.
+- **Styring:** højre joystik ind = flere (når man slipper), venstre = færre, hold venstre = alle væk, hold højre = lyd.
+  Tastatur: PageUp og PageDown. Panelet med knapper blev droppet 26. dec.
+- `EdderkoppeRum.cs` styrer niveauer og input. Trinene står i `Levels()` i byggeren.
 - `EdderkoppeKryb.cs` kravler med stråler på usynlige flader (laget `ignore-player-col`), også på vægge og møbler. Ingen NavMesh.
 - `EdderkoppeWander`, `EdderkoppeAnimation`, `EdderkoppeSpawner` og `NiveauKnap` hører til det gamle og bruges ikke mere.

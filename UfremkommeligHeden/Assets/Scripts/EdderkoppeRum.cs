@@ -3,14 +3,16 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 /// <summary>
 /// EdderkoppeLand: en stue hvor man selv skruer op og ned for edderkopperne.
 /// Tanken er at oeve sig i smaa skridt, saa brugeren har altid styringen:
 ///
-///   - et panel med op, ned og STOP foelger med rundt og er altid inden for raekkevidde
+///   - tryk paa hoejre joystik: flere. Tryk paa venstre: faerre. Hold venstre: alle vaek
+///   - hold hoejre joystik: lyd til og fra
 ///   - der sker aldrig noget, uden at man selv trykker
-///   - edderkopperne holder den afstand, der staar paa panelet
+///   - edderkopperne holder den afstand, niveauet lover
 ///   - nye dukker altid op langt vaek, og der er ingen lyd, foer man slaar den til
 ///   - TID staar stille herinde
 ///
@@ -49,10 +51,11 @@ public class EdderkoppeRum : MonoBehaviour
     public float glassRadius = 0.055f;
     public List<EdderkoppeKryb> templates = new List<EdderkoppeKryb>();
 
-    [Header("Panelet")]
-    public Transform panel;
-    public SwarmButton up, down, stop, soundButton;
-    public TMP_Text title, info, soundText;
+    [Header("Styring")]
+    [Tooltip("Saa laenge skal joystikket holdes nede for STOP og for lyd")]
+    public float holdSeconds = 0.6f;
+    [Tooltip("Saa laenge staar teksten, naar man har aendret noget")]
+    public float textSeconds = 6f;
 
     [Header("Lyd (fra til man selv slaar den til)")]
     public SwarmSounds sounds;
@@ -67,10 +70,9 @@ public class EdderkoppeRum : MonoBehaviour
     AudioSource chime;
     AudioClip good;
     int level, rewarded;
-    float stayed, nextUp;
-    bool soundOn, lit, panelMoving;
-    string note = "";
-    float noteLeft;
+    float stayed, nextUp, textLeft, leftHeld, rightHeld;
+    bool soundOn, lit, leftUsed, rightUsed;
+    TMP_Text text;
 
     const string Best = "edderkoppe_niveau";
 
@@ -89,14 +91,13 @@ public class EdderkoppeRum : MonoBehaviour
 
     IEnumerator Start()
     {
-        up.pressed += () => { if (Time.time >= nextUp) { nextUp = Time.time + 1.5f; Go(level + 1); } };
-        down.pressed += () => Go(level - 1);
-        stop.pressed += () => Go(0);
-        soundButton.pressed += () => { soundOn = !soundOn; Show(); };
         chime = SwarmPlayer.Sound(gameObject, 0.25f);
         good = TorusRun.Tone("Godt klaret", 523f, 784f, 0.6f);
         if (glass != null) glass.gameObject.SetActive(false);
-        Show();
+        text = MakeText();
+        // Panelet fra den foerste udgave
+        var old = transform.Find("Panel");
+        if (old != null) old.gameObject.SetActive(false);
 
         // Vent til den forrige scene er helt vaek
         yield return null;
@@ -112,7 +113,7 @@ public class EdderkoppeRum : MonoBehaviour
         if (systems.Length > 1)
             foreach (var es in systems)
                 if (es.gameObject.scene == gameObject.scene) es.gameObject.SetActive(false);
-        MovePanel(true, 0f);
+        Say(Now(), 1e9f);
     }
 
     void OnDestroy() { if (lit) ambience.Restore(); }
@@ -125,9 +126,8 @@ public class EdderkoppeRum : MonoBehaviour
         if (wanted == level) return;
         level = wanted;
         stayed = 0f;
-        noteLeft = 0f;
 
-        // Alle paa det gamle niveau gaar. Saa er stoerrelserne altid dem, der staar paa panelet
+        // Alle paa det gamle niveau gaar. Saa er stoerrelserne altid dem, der niveauet lover
         foreach (var s in alive) s.leaving = true;
         if (glass != null) glass.gameObject.SetActive(level > 0 && levels[level - 1].underGlass);
         if (level > 0)
@@ -136,7 +136,8 @@ public class EdderkoppeRum : MonoBehaviour
             for (int i = 0; i < l.count; i++) Add(UnityEngine.Random.Range(l.smallest, l.largest), l.underGlass);
             if (l.giant > 0f) Add(l.giant, false);
         }
-        Show();
+        // I det tomme rum bliver hjaelpen staaende
+        Say(Now(), level == 0 ? 1e9f : textSeconds);
     }
 
     void Add(float size, bool underGlass)
@@ -225,51 +226,103 @@ public class EdderkoppeRum : MonoBehaviour
                 int xp = xpPerLevel * level;
                 if (playerXp != null) playerXp.GainXP(xp);
                 if (level > PlayerPrefs.GetInt(Best, 0)) { PlayerPrefs.SetInt(Best, level); PlayerPrefs.Save(); }
-                note = "Godt klaret!  +" + xp + " XP";
-                noteLeft = 6f;
                 chime.PlayOneShot(good);
-                Show();
+                Say("Godt klaret!  +" + xp + " XP", textSeconds);
             }
         }
-        if (noteLeft > 0f && (noteLeft -= Time.deltaTime) <= 0f) Show();
-        MovePanel(false, Time.deltaTime);
+        if (text == null || headset == null) return;
+        Sticks(Time.deltaTime);
+        MoveText(Time.deltaTime);
     }
 
-    void Show()
+    // Tryk paa joystikkene. Venstre virker med det samme. Hoejre virker foerst, naar man
+    // slipper: saa kan man fortryde ved at holde det, og et uheld giver ikke flere edderkopper.
+    void Sticks(float dt)
     {
-        title.text = "Niveau " + level + " af " + levels.Count;
-        if (noteLeft > 0f) info.text = note;
-        else if (level == 0)
+        var pad = BNG.InputBridge.Instance;
+        var keys = Keyboard.current;
+        bool left = (pad != null && pad.LeftThumbstick) || (keys != null && keys.pageDownKey.isPressed);
+        bool right = (pad != null && pad.RightThumbstick) || (keys != null && keys.pageUpKey.isPressed);
+
+        if (left)
         {
-            int best = PlayerPrefs.GetInt(Best, 0);
-            info.text = "Ingen edderkopper" + (best > 0 ? "\n<size=75%>Du har klaret niveau " + best + "</size>" : "");
+            if (leftHeld <= 0f) Go(level - 1);
+            leftHeld += dt;
+            if (!leftUsed && leftHeld >= holdSeconds) { leftUsed = true; Go(0); SwarmPlayer.Vibrate(0.4f, 0.1f); }
+        }
+        else { leftHeld = 0f; leftUsed = false; }
+
+        if (right)
+        {
+            // Trykker man det ind, mens man drejer eller gaar, er det nok ikke med vilje
+            if (pad != null && pad.RightThumbstickAxis.magnitude > 0.5f) rightUsed = true;
+            rightHeld += dt;
+            if (!rightUsed && rightHeld >= holdSeconds)
+            {
+                rightUsed = true;
+                soundOn = !soundOn;
+                Say(soundOn ? "Lyd til" : "Lyd fra", 2.5f);
+            }
         }
         else
         {
-            var l = levels[level - 1];
-            info.text = l.text + (l.underGlass ? "" : "\n<size=75%>De holder " + l.keepAway.ToString("0.0").Replace('.', ',') + " m afstand</size>");
+            if (rightHeld > 0f && !rightUsed && Time.time >= nextUp)
+            {
+                nextUp = Time.time + 0.8f;
+                if (level < levels.Count) Go(level + 1);
+                else Say("Det er det h\u00f8jeste niveau", 2.5f);
+            }
+            rightHeld = 0f;
+            rightUsed = false;
         }
-        soundText.text = soundOn ? "Lyd: til" : "Lyd: fra";
     }
 
-    /// Panelet staar stille mens man bruger det, og flytter foerst med, naar man gaar.
-    void MovePanel(bool now, float dt)
+    string Now()
     {
-        if (headset == null || panel == null) return;
+        const string Help = "<size=70%>H\u00f8jre joystik ind: flere     Venstre ind: f\u00e6rre\nHold venstre: alle v\u00e6k     Hold h\u00f8jre: lyd</size>";
+        if (level == 0)
+        {
+            int best = PlayerPrefs.GetInt(Best, 0);
+            return "Ingen edderkopper" + (best > 0 ? "\n<size=70%>Du har klaret niveau " + best + "</size>" : "") + "\n" + Help;
+        }
+        var l = levels[level - 1];
+        return "Niveau " + level + " af " + levels.Count + "\n<size=80%>" + l.text
+             + (l.underGlass ? "" : "\nDe holder " + l.keepAway.ToString("0.0").Replace('.', ',') + " m afstand")
+             + "</size>\n<size=60%>Hold venstre joystik inde: alle v\u00e6k</size>";
+    }
+
+    void Say(string what, float seconds)
+    {
+        text.text = what;
+        textLeft = seconds;
+    }
+
+    TMP_Text MakeText()
+    {
+        var go = new GameObject("Tekst");
+        go.transform.SetParent(transform, false);
+        var t = go.AddComponent<TextMeshPro>();
+        t.rectTransform.sizeDelta = new Vector2(3f, 1f);
+        t.fontSize = 0.8f;
+        t.alignment = TextAlignmentOptions.Center;
+        t.color = Color.white;
+        t.outlineWidth = 0.2f;
+        t.outlineColor = Color.black;
+        return t;
+    }
+
+    void MoveText(float dt)
+    {
+        // Efter en kort besked i det tomme rum kommer hjaelpen tilbage
+        if (textLeft > 0f && (textLeft -= dt) <= 0f && level == 0) Say(Now(), 1e9f);
+        text.alpha = Mathf.Clamp01(textLeft);
+
         var look = headset.forward;
         look.y = 0f;
         look = look.sqrMagnitude < 0.01f ? Vector3.forward : look.normalized;
-        var target = headset.position + Quaternion.Euler(0f, -38f, 0f) * look * 0.62f + Vector3.down * 0.42f;
-        var d = panel.position - headset.position;
-        d.y = 0f;
-        float far = d.magnitude;
-        if (far > 1.05f || far < 0.25f || Vector3.Angle(d, look) > 100f) panelMoving = true;
-        if (now) panel.position = target;
-        else if (panelMoving)
-        {
-            panel.position = Vector3.Lerp(panel.position, target, 1f - Mathf.Exp(-5f * dt));
-            if ((panel.position - target).magnitude < 0.05f) panelMoving = false;
-        }
-        if (now || panelMoving) panel.rotation = Quaternion.LookRotation(panel.position - headset.position);
+        var target = headset.position + look * 2f + Vector3.up * 0.45f;
+        var t = text.transform;
+        t.position = (t.position - target).sqrMagnitude > 25f ? target : Vector3.Lerp(t.position, target, 1f - Mathf.Exp(-4f * dt));
+        t.rotation = Quaternion.LookRotation(t.position - headset.position);
     }
 }

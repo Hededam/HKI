@@ -1,5 +1,5 @@
-// Goer EdderkoppeLand faerdig: seks niveauer, edderkopper der kravler, og et panel
-// man styrer det med. Laver kun objektet "EdderkoppeLand - ny" og slaar det gamle
+// Goer EdderkoppeLand faerdig: seks niveauer, edderkopper der kravler, styret med
+// tryk paa joystikkene. Laver kun objektet "EdderkoppeLand - ny" og slaar det gamle
 // forsoeg fra (Niveau 1-6 og klipbordet). Stuen er uroert. Kan koeres igen.
 using System;
 using System.Collections.Generic;
@@ -141,7 +141,6 @@ namespace HKI.Setup
 
             Levels(room);
             Spiders(room, root);
-            Panel(room, root);
 
             var sounds = rootGo.AddComponent<SwarmSounds>();
             sounds.near = 0.5f;
@@ -209,44 +208,6 @@ namespace HKI.Setup
                 log.AppendLine("  edderkop " + i + (spider.head == null || spider.tail == null ? "  ADVARSEL: fandt ikke hoved/hale" : ""));
             }
             if (room.templates.Count == 0) throw new Exception("InfinityPBR-edderkopperne findes ikke paa denne maskine");
-        }
-
-        static void Panel(EdderkoppeRum room, Transform root)
-        {
-            var panel = Child(root, "Panel", room.standPoint.localPosition + new Vector3(-0.4f, 1.2f, 0.5f));
-            room.panel = panel;
-            var back = Mat("Panel", new Color(0.12f, 0.13f, 0.18f), 0.3f, 0f);
-            var blue = Mat("Knap", new Color(0.20f, 0.55f, 0.95f), 0.4f, 0.35f);
-            var red = Mat("Stop", new Color(0.95f, 0.15f, 0.12f), 0.4f, 0.7f);
-            var grey = Mat("Lydknap", new Color(0.38f, 0.40f, 0.48f), 0.4f, 0f);
-            Shape(PrimitiveType.Cube, "Plade", panel, new Vector3(0f, 0f, 0.02f), new Vector3(0.50f, 0.40f, 0.012f), back);
-
-            room.title = Text(panel, "Niveau", new Vector3(0f, 0.160f, 0.010f), 0.32f, 0.48f, "");
-            room.info = Text(panel, "Forklaring", new Vector3(0f, 0.095f, 0.010f), 0.21f, 0.47f, "");
-            room.down = Button(panel, "Ned", new Vector3(-0.13f, 0.005f, 0f), new Vector3(0.19f, 0.07f, 0.03f), blue, "\u2013 F\u00e6rre");
-            room.up = Button(panel, "Op", new Vector3(0.13f, 0.005f, 0f), new Vector3(0.19f, 0.07f, 0.03f), blue, "+ Flere");
-            room.stop = Button(panel, "Stop", new Vector3(-0.06f, -0.12f, 0f), new Vector3(0.32f, 0.10f, 0.03f), red, "STOP");
-            room.soundButton = Button(panel, "Lyd", new Vector3(0.18f, -0.12f, 0f), new Vector3(0.11f, 0.06f, 0.03f), grey, "");
-            room.soundText = room.soundButton.GetComponentInChildren<TMP_Text>(true);
-            room.soundText.fontSize = 0.17f;
-        }
-
-        static SwarmButton Button(Transform panel, string name, Vector3 at, Vector3 size, Material mat, string label)
-        {
-            var t = Child(panel, "Knap " + name, at);
-            var reach = t.gameObject.AddComponent<BoxCollider>();
-            reach.isTrigger = true;
-            reach.size = size * 0.8f;
-            var body = t.gameObject.AddComponent<Rigidbody>();
-            body.isKinematic = true;
-            body.useGravity = false;
-            var button = t.gameObject.AddComponent<SwarmButton>();
-            var plate = Shape(PrimitiveType.Cube, "Plade", t, Vector3.zero, size, mat);
-            button.plate = plate.transform;
-            button.pushDepth = 0.012f;
-            button.clickClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/BNG Framework/Sounds/click2.wav");
-            Text(t, "Tekst", new Vector3(0f, 0f, -size.z * 0.5f - 0.002f), 0.26f, size.x, label);
-            return button;
         }
 
         // ---------------------------------------------------------------
@@ -349,20 +310,6 @@ namespace HKI.Setup
             Object.DestroyImmediate(go.GetComponent<Collider>());
             go.GetComponent<Renderer>().sharedMaterial = mat;
             return go;
-        }
-
-        static TMP_Text Text(Transform parent, string name, Vector3 at, float size, float width, string text)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var t = go.AddComponent<TextMeshPro>();
-            t.rectTransform.sizeDelta = new Vector2(width, 0.08f);
-            go.transform.localPosition = at;
-            t.fontSize = size;
-            t.alignment = TextAlignmentOptions.Center;
-            t.color = Color.white;
-            t.text = text;
-            return t;
         }
 
         static Material Mat(string name, Color color, float smooth, float glow, Material from = null)
