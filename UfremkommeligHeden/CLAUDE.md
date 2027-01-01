@@ -750,6 +750,21 @@ Portalen i TutorialScenen er slået fra, indtil **Aabn portalen i TutorialScenen
   dem på uden at bygge scenerne om. Styrkerne er sat efter målt lydstyrke. `SwarmSounds` afspiller dem i 3D; skridt viger for
   vigtigere lyde. Væsner uden lydfiler (ugle, hjerne-æg, dino, flodhjørning) får beregnede lyde fra `SwarmSynth`.
 
+## Våben-gimmick (1. jan 2027 - uafprøvet)
+
+Peger man et skydevåben mod eget hoved og trykker af, kommer der ikke et skud, men én af fem tilfældige ting: banan (10 sek.),
+konfetti, sæbebobler, et flag eller at våbnet hopper ud af hånden. Det koster ikke liv og giver ikke XP.
+Kode: `Assets/Scripts/VaabenGimmick.cs`. Starter selv (`RuntimeInitializeOnLoadMethod`), intet skal sættes i scenerne.
+
+- Virker på alle `BNG.RaycastWeapon`. BNG er ikke ændret: affyringen låses ved at sætte `FiringRate` og `SlowMoRateOfFire` til 1e9.
+- **Justering:** `Assets/Resources/VaabenGimmick.asset` (drejning, flytning, størrelse, til/fra, `visAltid` til test).
+  Kan ændres i Play og bliver gemt. Alt måles fra løbet: X højre, Y op, Z frem.
+- **Egne udfald:** komponenten `VaabenGimmickEvent` på et objekt i en scene (prefab, lyd, UnityEvents). Gælder, så længe
+  scenen er åben; i `TheBackgroundScene` gælder den alle steder.
+- Ny indbygget effekt i kode: et navn i `Kind`, en coroutine, en linje i `Play()` og i `Choose()`, og `Valg` i indstillingerne
+  (samme rækkefølge som `Kind`).
+- Lyde, banan og flag laves i koden. Følsomheden er `HeadRadius` og `MaxDistance`.
+
 ## EdderkoppeLand (bygget om 26. dec 2026 - uafprøvet)
 
 En stue til at øve sig på edderkoppefobi i små skridt. **Tools → AI → EdderkoppeLand → Byg stuen** laver objektet
