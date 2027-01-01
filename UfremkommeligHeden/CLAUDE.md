@@ -26,6 +26,7 @@ og skriver sit navn på et scorebord.
 | `Swarm`, `SwarmRuntime` | Wave shooter: lobby med våben og indstillinger, og selve banen |
 | `RollMyBall` | En kugle triller på en kæmpe drejende torus, samler mønter og undgår træer og huse |
 | `EdderkoppeLand` | Arbejde med fobier, justerbart antal edderkopper |
+| `TroldeStudiet` | Tv-studie, omdrejningspunkt for skoleårets elevprojekt: elevernes ting på hylder, der kan anmeldes |
 | `Himlen` | Scorebord når Tid eller Live rammer nul |
 
 **Konsekvens for al rådgivning:** scenerne er *bevidst* forskellige i stil,
@@ -47,6 +48,10 @@ To scener kører samtidigt, additivt:
 
 Konsekvens: **antag aldrig at en scene kører alene.** Et script der leder
 efter player i sin egen scene er forkert; den ligger i baggrundsscenen.
+
+**Play starter altid fra `TheBackgroundScene`** (`PlayFraStart.cs`, 1. jan 2027), uanset hvilken scene der er åben, og den
+åbne scene kommer tilbage bagefter. Gælder scenerne i Build Settings undtagen `Himlen`, som har sin egen spiller. Slås til og
+fra i **Tools → AI → Spiller**, pr. maskine.
 
 ### Player-rigs
 
@@ -778,3 +783,33 @@ En stue til at øve sig på edderkoppefobi i små skridt. **Tools → AI → Edd
 - `EdderkoppeRum.cs` styrer niveauer og input. Trinene står i `Levels()` i byggeren.
 - `EdderkoppeKryb.cs` kravler med stråler på usynlige flader (laget `ignore-player-col`), også på vægge og møbler. Ingen NavMesh.
 - `EdderkoppeWander`, `EdderkoppeAnimation`, `EdderkoppeSpawner` og `NiveauKnap` hører til det gamle og bruges ikke mere.
+
+## TroldeStudiet (første version, 1. jan 2027 - uafprøvet i Unity)
+
+Et tv-studie med referencer til Troldspejlet, ikke en kopi af et bestemt studie. Omdrejningspunkt for næste skoleårs projekt:
+eleverne laver 3D-modeller, film og anmeldelser, små spil og hvad de selv finder på. Det starter med vilje lidt for tomt.
+**Tools → AI → TroldeStudiet → Byg studiet** laver scenen (`TroldeStudieBuilder.cs`, log i `.ai/troldestudiet.txt`) og lægger den
+i Build Settings. **Proev nu** starter den. Vejen ind er en portal og en knap på klipbordet (Mads, 1. jan 2027).
+
+- **Kan bygges igen**, men så laves alt under objektet `TroldeStudiet` om. Ting under `Elevernes ting` bevares med navn, film og plads.
+- **Sæt en elevs model ind:** åbn scenen, vælg modellen i Project-vinduet, **Saet valgte modeller paa hylden → (hjørne)**.
+  Ret navn, elev, film og replik på `TroldeTing` i Inspector. Højst 60.000 trekanter.
+- **Anmelderbordet** (`TroldeStudie.cs`): en ting i bordets SnapZone giver nedtælling, ON AIR, film på skærmen og en replik. Uden film vises
+  standardfilmen, og mangler den også, et testbillede. `Assets/Film` er ikke i git.
+- 5 hjørner med 8 pladser. Pladserne hedder fx `Fantasy 3`; 1-4 er nederst, 5-8 øverst (bedst til høje ting).
+- Værten er Mads' egen stentrold. Ingen kopi af den rigtige vært. Modellerne i `Assets/Models/TroldeStudiet` er i meter med nulpunkt i bunden.
+- De 54 spillekort kan gribes hver for sig. **Goer spillekortene gribbare** retter kun dem, uden at bygge om.
+- **Skattene** (gamle elevers modeller): Patriks runde ramme er troldespejlet, Inuks tronstol, krone på guldtrolden, bogreol, OliverBs drage
+  og 11 ting på hylderne. **Saet skattene ind** lægger dem i den scene, der står, uden at bygge om. Tunge modeller har lette kopier i
+  `Assets/Models/TroldeStudiet/Skatte`. Det gamle spejl er slået fra, ikke slettet. Ingen `crowd-cheer` (Mads).
+- **Skjulte kameraer i modeller:** `Halloween!.fbx` har et kamera og fire lamper fra Blender med indeni. Kameraet tegner scenen en
+  ekstra gang. Byggeren slår den slags fra (`Quiet`), og **Goer studiet lettere** retter en færdig scene. Det er en sandsynlig
+  grund til, at modellen også brækkede galleriet 15. dec 2026. `GalleriBygger` gør det ikke endnu.
+- TID står stille i studiet. Lyset kommer fra lamperne og `SwarmAmbience` (nat).
+- **Senere:** verdener bag spejlet, kameraskift og kontrolrum (kun ét live kamera ad gangen), trold med skelet.
+
+## Røgsky (1. jan 2027 - uafprøvet)
+
+`Assets/Prefabs/Roegsky.prefab` (`Roegsky.cs`) lægges i `SpawnOnDeath` på en `Damageable` og finder selv størrelsen. Bruges af de tre
+billedrammer (4), (5) og (6) i `TutorialScenen`. De spawnede før en `TeleportDestination`, men en tom plads i
+`ActivateGameObjectsOnDeath` standsede koden med en fejl, så det aldrig skete.

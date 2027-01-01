@@ -38,6 +38,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/RollMyBall.unity
     guid: 1ab9793193d4cc945ab0b53e16db26bc
+  - enabled: 1
+    path: Assets/Scenes/TroldeStudiet.unity
+    guid: 7c39e50b822e24846b8d50eb18bad6ca
   m_configObjects:
     Unity.XR.Oculus.Settings: {fileID: 11400000, guid: 6b5777c8442c2a543bc8ce750ba6ffcc,
       type: 2}

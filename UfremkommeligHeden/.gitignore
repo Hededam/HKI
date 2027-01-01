@@ -41,7 +41,7 @@ sysinfo.txt
 # ---------------------------------------------------------------
 # Assets: vi sporer KUN det håndskrevne.
 #
-# De store Asset Store-mapper (Models, Procedural Worlds,
+# De store Asset Store-mapper (Procedural Worlds,
 # InfinityPBR, BNG Framework, Blaze AI, crest, MapMagic, AZURE
 # Nature, Audio, Textures osv.) fylder tilsammen ~6,3 GB og kan
 # hentes igen fra Asset Store. De ville gøre repoet ubrugeligt
@@ -64,6 +64,7 @@ sysinfo.txt
 !/Assets/Decals/
 !/Assets/school/
 !/Assets/Editor/
+!/Assets/Models/
 
 # Løse filer i Assets-roden
 !/Assets/*.cs
