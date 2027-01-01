@@ -1167,6 +1167,66 @@ namespace HKI.AiBridge
             return s;
         }
 
+        // =====================================================================
+        // 9. Pink materialer inde i modeller (.glb og .fbx, også uden for build)
+        // =====================================================================
+
+        static bool ErPink(Material m)
+        {
+            if (m == null) return false;
+            if (m.shader == null) return true;
+            var n = m.shader.name;
+            return n == "Hidden/InternalErrorShader" || n == "Standard" || n == "Standard (Specular setup)" ||
+                   n == "Autodesk Interactive" || n.StartsWith("Legacy Shaders/", StringComparison.Ordinal) ||
+                   n.StartsWith("glTF/", StringComparison.Ordinal); // glTFasts Built-in-shadere; URP-udgaven hedder "Shader Graphs/glTF-..."
+        }
+
+        static List<string> FilerMedPink()
+        {
+            return AssetDatabase.FindAssets("t:Material", new[] { "Assets" })
+                .Select(g => AssetDatabase.GUIDToAssetPath(g)).Distinct()
+                .Where(p => AssetDatabase.LoadAllAssetsAtPath(p).OfType<Material>().Any(ErPink))
+                .OrderBy(p => p, StringComparer.Ordinal).ToList();
+        }
+
+        static bool ErMatFil(string p) { return p.EndsWith(".mat", StringComparison.OrdinalIgnoreCase); }
+
+        [MenuItem("Tools/AI/URP/9 · Ret pink modeller (glb og fbx)", false, 408)]
+        static void RetPinkModeller()
+        {
+            var rp = GraphicsSettings.currentRenderPipeline;
+            if (rp == null || rp.GetType().Name != "UniversalRenderPipelineAsset")
+            {
+                EditorUtility.DisplayDialog("Ret pink modeller", "URP skal være aktiv først.", "OK");
+                return;
+            }
+            var liste = FilerMedPink().Where(p => !ErMatFil(p)).ToList();
+            if (liste.Count > 0 && !EditorUtility.DisplayDialog("Ret pink modeller",
+                    liste.Count + " modeller med pink materialer genimporteres.", "Kør", "Annuller"))
+                return;
+            var sb = new StringBuilder();
+            sb.AppendLine("Ret pink modeller  " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            try
+            {
+                for (int i = 0; i < liste.Count; i++)
+                {
+                    if (EditorUtility.DisplayCancelableProgressBar("Ret pink modeller", liste[i], (float)i / liste.Count)) break;
+                    try { AssetDatabase.ImportAsset(liste[i], ImportAssetOptions.ForceUpdate); sb.AppendLine("  " + liste[i]); }
+                    catch (Exception e) { sb.AppendLine("  FEJL " + liste[i] + ": " + e.Message); }
+                }
+            }
+            finally { EditorUtility.ClearProgressBar(); }
+
+            var rest = FilerMedPink();
+            sb.AppendLine();
+            sb.AppendLine("Stadig pink: " + rest.Count);
+            foreach (var p in rest)
+                foreach (var m in AssetDatabase.LoadAllAssetsAtPath(p).OfType<Material>().Where(ErPink))
+                    sb.AppendLine("  " + p + "  [" + m.name + "]  " + (m.shader != null ? m.shader.name : "ingen shader"));
+            File.WriteAllText(AiBridge.PathFor("urp-pink.txt"), sb.ToString());
+            Debug.Log("[URP] " + liste.Count + " modeller genimporteret, " + rest.Count + " filer er stadig pink. Se .ai/urp-pink.txt");
+        }
+
         static string F(float f) { return f.ToString("R", Inv); }
         static float P(string s) { return float.Parse(s, NumberStyles.Float, Inv); }
     }

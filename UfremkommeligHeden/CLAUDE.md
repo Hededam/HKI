@@ -595,6 +595,9 @@ kildedata fra Built-in — overskriv det aldrig.
   slet `Library/ShaderCache`, åbn igen. Prøv det før du jagter shaders.
 - 109 modeller i build har **indlejrede FBX-materialer**. Konverteren rører
   dem ikke; de skal genimporteres efter URP er aktiv (punkt 4).
+- **`.glb`-modeller (avatarerne)** importeres af glTFast, ikke `ModelImporter`,
+  så punkt 4 sprang dem over, og de forblev pink. **Punkt 9** genimporterer
+  alle modeller med pink indlejrede materialer; log i `.ai/urp-pink.txt`.
 - Lyset er næsten kun realtime (Himlen har 2 bagte, JumpingScene 1 mixed),
   men Baked GI er slået til overalt, og **LowPolyLand har lightmaps** (himmel-
   lys bagt ind). Grep efter `m_Lightmapping` skal fjerne `\r` først —
