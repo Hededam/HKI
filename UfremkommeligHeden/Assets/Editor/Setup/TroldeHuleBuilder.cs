@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using BNG;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -44,7 +45,11 @@ namespace HKI.Setup
         [MenuItem(Menu + "Byg hulen, og aabn spejlet", false, 350)]
         public static void Build()
         {
-            if (Playing() || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (Playing()) return;
+            if (File.Exists(ScenePath) && !EditorUtility.DisplayDialog("TroldeHulen",
+                "Hulen findes allerede. Bygger du den igen, forsvinder det, du selv har flyttet eller rettet i den - ogs\u00e5 svampene.\n\nKun det under \"Elevernes ting\" bliver bevaret.",
+                "Byg den forfra", "Fortryd")) return;
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             log = new StringBuilder("TroldeHulen  " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\n");
             try
             {
@@ -80,6 +85,211 @@ namespace HKI.Setup
         {
             if (!File.Exists(ScenePath)) { EditorUtility.DisplayDialog("TroldeHulen", "Byg hulen foerst.", "OK"); return; }
             SwarmQuickStart.Go(SceneName);
+        }
+
+        /// Laegger UV-map paa den klippe, der allerede staar der. Scenen og alt i den bliver ikke roert.
+        [MenuItem(Menu + "Giv klippen UV-map", false, 353)]
+        public static void GiveUV()
+        {
+            if (Playing()) return;
+            log = new StringBuilder("TroldeHulen, UV-map  " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\n");
+            int done = 0;
+            for (int part = 0; part < WallParts; part++)
+            {
+                var tri = new List<Vector3>(); var uv = new List<Vector2>();
+                Wall(part, tri, uv);
+                if (Dress("Vaeg " + (part + 1), tri, uv)) done++;
+            }
+            for (int part = 0; part < 4; part++)
+            {
+                var tri = new List<Vector3>();
+                Floor(part, tri);
+                if (Dress("Gulv " + (part + 1), tri, FloorUV(tri))) done++;
+            }
+            if (Dress("Drypsten", SpikeTri(7, 0f), SpikeUV(7, 0f))) done++;
+            AssetDatabase.SaveAssets();
+            log.AppendLine(done == 13 ? "FAERDIG" : "FEJL: kun " + done + " af 13");
+            File.WriteAllText(HKI.AiBridge.AiBridge.PathFor("troldehulen-uv.txt"), log.ToString());
+            EditorUtility.DisplayDialog("TroldeHulen", done == 13
+                ? "Klippen har f\u00e5et UV-map.\n\nL\u00e6g din tekstur i Base Map p\u00e5 materialet \"Hule klippe\", og s\u00e6t farven ved siden af til hvid."
+                : "Kun " + done + " af 13 stykker fik UV-map. Se .ai/troldehulen-uv.txt", "OK");
+        }
+
+        // ---------------------------------------------------------------
+        // Troldekrystallen: loeft den, og hulen bliver til traadnet
+
+        const string CrystalRoot = "Krystalsokkel";
+        const string WireSource = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/SpatialMappingWireframe.mat";
+
+        /// Saetter soklen ind i den hule, der allerede staar. Alt andet bliver, som det er. Den ligger
+        /// som sit eget rod-objekt, saa den overlever, hvis hulen bygges igen.
+        [MenuItem(Menu + "Saet krystallen ind", false, 354)]
+        public static void AddCrystal()
+        {
+            if (Playing()) return;
+            if (!File.Exists(ScenePath)) { EditorUtility.DisplayDialog("TroldeHulen", "Byg hulen foerst.", "OK"); return; }
+            var scene = SceneManager.GetActiveScene();
+            if (scene.path != ScenePath)
+            {
+                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+                scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            }
+            log = new StringBuilder("Troldekrystallen  " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\n");
+            string fault = null;
+            try
+            {
+                var made = CrystalIn(scene);
+                Undo.RegisterCreatedObjectUndo(made, "Saet krystallen ind");
+                Selection.activeGameObject = made;
+                EditorSceneManager.MarkSceneDirty(scene);
+                AssetDatabase.SaveAssets();
+                log.AppendLine("FAERDIG");
+            }
+            catch (Exception e)
+            {
+                fault = e.Message;
+                log.AppendLine("FEJL: " + e);
+                Debug.LogException(e);
+            }
+            File.WriteAllText(HKI.AiBridge.AiBridge.PathFor("troldehulen-krystal.txt"), log.ToString());
+            EditorUtility.DisplayDialog("TroldeHulen", fault == null
+                ? "Krystallen st\u00e5r p\u00e5 sin sokkel til h\u00f8jre for stien. Flyt \"Krystalsokkel\", hvis den skal st\u00e5 et andet sted.\n\nHusk Ctrl+S."
+                : "Det gik galt: " + fault, "OK");
+        }
+
+        static GameObject CrystalIn(Scene scene)
+        {
+            var at = new Vector3(1.15f, FloorY(1.15f, -4.35f), -4.35f);
+            var turn = Quaternion.Euler(0f, 235f, 0f);      // forsiden mod der, hvor man ankommer
+            Material rock = null;
+            foreach (var go in scene.GetRootGameObjects())
+            {
+                if (go.name == CrystalRoot)
+                {
+                    // Findes den allerede, bliver den staaende, hvor den er flyttet hen
+                    at = go.transform.position; turn = go.transform.rotation;
+                    Object.DestroyImmediate(go);
+                    continue;
+                }
+                foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
+                    if (r.name == "Vaeg 1") rock = r.sharedMaterial;
+            }
+            var wire = Wire();
+            var root = new GameObject(CrystalRoot);
+            SceneManager.MoveGameObjectToScene(root, scene);
+            var t = root.transform;
+            t.SetPositionAndRotation(at, turn);
+
+            var stone = Have("Hule podie");
+            var ring = Have("Hule podiering");
+            var body = Turned("Krystalsokkel", new[] { 0f, -0.1f, 0.30f, -0.1f, 0.30f, 0.06f, 0.19f, 0.16f, 0.16f, 0.80f, 0.25f, 0.92f, 0.25f, 1f, 0.10f, 1f, 0.07f, 0.9f, 0f, 0.9f });
+            Solo(t, "Sokkel", body, rock != null ? rock : stone, Vector3.zero, Vector3.one);
+            Solo(t, "Ring", Turned("Krystalring", new[] { 0.125f, 1f, 0.125f, 1.012f, 0.10f, 1.012f }), ring, Vector3.zero, Vector3.one);
+            var hit = root.AddComponent<BoxCollider>();
+            hit.center = new Vector3(0f, 0.44f, 0f);
+            hit.size = new Vector3(0.4f, 0.88f, 0.4f);
+            Deco("Plade", t, new Vector3(0f, 0.72f, 0.17f), new Vector3(0.36f, 0.15f, 0.05f), stone);
+            Text(t, "Skilt", new Vector3(0f, 0.72f, 0.2f), 180f, 0.45f, new Vector2(0.33f, 0.13f), "L\u00f8ft krystallen,\nhvis du t\u00f8r");
+
+            // Krystallen. Vaerten har skala 1, og spidsen forneden staar i hullet
+            var zone = Zone(t, "Krystalplads", new Vector3(0f, 1.03f, 0f), 0.34f);
+            var gem = Child(t, "Troldekrystal", new Vector3(0f, 1.03f, 0f));
+            var gold = Mat("Troldekrystal", new Color(1f, 0.72f, 0.18f), 0.92f, 1.5f);
+            Solo(gem, "Model", Turned("Troldekrystal", new[] { 0f, -0.12f, 0.055f, -0.03f, 0.062f, 0.16f, 0f, 0.28f }), gold, Vector3.zero, Vector3.one);
+            // Den flytter sig, saa den maa ikke vaere statisk
+            foreach (var r in gem.GetComponentsInChildren<Renderer>(true)) GameObjectUtility.SetStaticEditorFlags(r.gameObject, 0);
+            int layer = LayerMask.NameToLayer("Grabbable");
+            if (layer >= 0) gem.gameObject.layer = layer;
+            var grip = gem.gameObject.AddComponent<CapsuleCollider>();
+            grip.center = new Vector3(0f, 0.08f, 0f);
+            grip.height = 0.38f;
+            grip.radius = 0.055f;
+            var weight = gem.gameObject.AddComponent<Rigidbody>();
+            weight.mass = 0.5f;
+            weight.interpolation = RigidbodyInterpolation.Interpolate;
+            weight.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            var grab = gem.gameObject.AddComponent<Grabbable>();
+            zone.StartingItem = grab;
+            zone.OnlyAllowNames = new List<string> { "Troldekrystal" };
+            // Ryger den ud gennem gulvet, kommer den selv hjem
+            var line = gem.gameObject.AddComponent<GalleriGenstand>();
+            line.HomeZone = zone;
+            line.HentHjemUnderY = -3f;
+
+            var power = root.AddComponent<TroldeKrystal>();
+            power.zone = zone;
+            power.skjult = wire;
+            power.beholder = new List<Material> { gold, ring };
+            foreach (var name in new[] { "Krystal lilla", "Krystal cyan", "Krystal pink", "Hule vand", "Spejlglas" })
+            {
+                var m = Have(name);
+                if (m != null) power.beholder.Add(m);
+                else log.AppendLine("  ADVARSEL: fandt ikke " + name);
+            }
+            log.AppendLine("  sokkel: " + at + ", klippe: " + (rock != null ? rock.name : "fandt ikke Vaeg 1"));
+            return root;
+        }
+
+        static Material Have(string name) { return AssetDatabase.LoadAssetAtPath<Material>("Assets/Scenes/TroldeStudiet/" + name + ".mat"); }
+
+        /// Vores egen kopi af Unitys materiale, saa stregernes tykkelse kan rettes.
+        static Material Wire()
+        {
+            const string path = Folder + "/Traadnet.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m != null) return m;
+            var source = AssetDatabase.LoadAssetAtPath<Material>(WireSource);
+            if (source == null) throw new Exception("Fandt ikke SpatialMappingWireframe i URP");
+            m = new Material(source) { name = "Traadnet", enableInstancing = true };
+            AssetDatabase.CreateAsset(m, path);
+            return m;
+        }
+
+        /// En sekskantet, drejet form. Profilen er radius og hoejde skiftevis, nedefra og op langs ydersiden.
+        static Mesh Turned(string name, float[] profile)
+        {
+            const int Sides = 6;
+            var tri = new List<Vector3>(); var uv = new List<Vector2>();
+            float climb = 0f;
+            for (int k = 0; k + 3 < profile.Length; k += 2)
+            {
+                float r0 = profile[k], y0 = profile[k + 1], r1 = profile[k + 2], y1 = profile[k + 3];
+                float far = climb + new Vector2(r1 - r0, y1 - y0).magnitude / 2f;
+                for (int i = 0; i < Sides; i++)
+                {
+                    float a = i * Mathf.PI * 2f / Sides, b = (i + 1) * Mathf.PI * 2f / Sides, mid = (a + b) * 0.5f;
+                    Vector3 pa = Rim(a, r0, y0), pb = Rim(b, r0, y0), qa = Rim(a, r1, y1), qb = Rim(b, r1, y1);
+                    var look = (pa + pb + qa + qb) * 0.25f + Rim(mid, y1 - y0, r0 - r1) * 20f;
+                    Vector2 ta = new Vector2(-i * 0.14f, climb), tb = new Vector2(-(i + 1) * 0.14f, climb);
+                    Vector2 sa = new Vector2(-i * 0.14f, far), sb = new Vector2(-(i + 1) * 0.14f, far);
+                    if (r0 > 0f) FaceUV(tri, uv, pa, pb, qb, ta, tb, sb, look);
+                    if (r1 > 0f) FaceUV(tri, uv, pa, qb, qa, ta, sb, sa, look);
+                }
+                climb = far;
+            }
+            return Keep(name, tri, uv);
+        }
+
+        static Vector3 Rim(float a, float r, float y) { return new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r); }
+
+        static bool Dress(string name, List<Vector3> tri, List<Vector2> uv)
+        {
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(Folder + "/" + name + ".asset");
+            if (mesh == null || mesh.vertexCount != uv.Count)
+            {
+                log.AppendLine("  " + name + (mesh == null ? ": findes ikke" : ": " + mesh.vertexCount + " punkter, ventede " + uv.Count));
+                return false;
+            }
+            // Punkterne skal staa praecis, hvor vi regner med. Ellers passer UV'erne ikke til dem
+            var now = mesh.vertices;
+            float off = 0f;
+            for (int i = 0; i < now.Length; i++) off = Mathf.Max(off, (now[i] - tri[i]).magnitude);
+            if (off > 0.01f) { log.AppendLine("  " + name + ": formen er en anden, op til " + off + " m"); return false; }
+            mesh.uv = uv.ToArray();
+            mesh.RecalculateTangents();
+            EditorUtility.SetDirty(mesh);
+            log.AppendLine("  " + name + ": ok");
+            return true;
         }
 
         /// Elevernes vej ind for de store ting.
@@ -243,6 +453,95 @@ namespace HKI.Setup
             return new Vector3(x, y, z);
         }
 
+        // Teksturen gentages 16 gange rundt langs vaeggen, og saa fylder den cirka 4,3 m hver gang.
+        // Raekkerne under CeilingRow er foldet ud som en rulle tapet. Resten er loft og set lige nedefra.
+        const int WallU = 96, WallV = 26, WallParts = 8, CeilingRow = 14, Around = 16;
+        const float Tile = 4.3f;
+
+        static void Wall(int part, List<Vector3> tri, List<Vector2> uv)
+        {
+            var middle = new Vector3(0f, 2f, 0f);
+            // Afstanden op langs en vaeg uden buler
+            var climb = new float[WallV + 1];
+            for (int v = 1; v <= WallV; v++)
+            {
+                Func<int, Vector2> side = n =>
+                {
+                    float up = n / (float)WallV * Mathf.PI * 0.5f;
+                    return new Vector2((A + B) * 0.5f * Mathf.Pow(Mathf.Max(0f, Mathf.Cos(up)), 0.55f), (H + 1f) * Mathf.Pow(Mathf.Sin(up), 0.9f));
+                };
+                climb[v] = climb[v - 1] + (side(v) - side(v - 1)).magnitude / Tile;
+            }
+            for (int u = part * WallU / WallParts; u < (part + 1) * WallU / WallParts; u++)
+                for (int v = 0; v < WallV; v++)
+                {
+                    float u0 = (u % WallU) / (float)WallU, u1 = ((u + 1) % WallU) / (float)WallU, v0 = v / (float)WallV, v1 = (v + 1) / (float)WallV;
+                    Vector3 a = Shell(u0, v0), b = Shell(u1, v0), c = Shell(u1, v1), d = Shell(u0, v1);
+                    Vector2 ta, tb, tc, td;
+                    if (v < CeilingRow)
+                    {
+                        // Minus, fordi vi ser vaeggen indefra. Ellers ville skrift staa spejlvendt
+                        float left = -u * Around / (float)WallU, right = -(u + 1) * Around / (float)WallU;
+                        ta = new Vector2(left, climb[v]); tb = new Vector2(right, climb[v]);
+                        tc = new Vector2(right, climb[v + 1]); td = new Vector2(left, climb[v + 1]);
+                    }
+                    else
+                    {
+                        ta = new Vector2(a.x, -a.z) / Tile; tb = new Vector2(b.x, -b.z) / Tile;
+                        tc = new Vector2(c.x, -c.z) / Tile; td = new Vector2(d.x, -d.z) / Tile;
+                    }
+                    FaceUV(tri, uv, a, b, c, ta, tb, tc, middle);
+                    if (v < WallV - 1) FaceUV(tri, uv, a, c, d, ta, tc, td, middle);
+                }
+        }
+
+        static void FaceUV(List<Vector3> tri, List<Vector2> uv, Vector3 a, Vector3 b, Vector3 c, Vector2 ta, Vector2 tb, Vector2 tc, Vector3 look)
+        {
+            Face(tri, a, b, c, look);
+            bool straight = tri[tri.Count - 2] == b;
+            uv.Add(ta);
+            uv.Add(straight ? tb : tc);
+            uv.Add(straight ? tc : tb);
+        }
+
+        static void Floor(int part, List<Vector3> tri)
+        {
+            const float Step = 0.5f;
+            var up = new Vector3(0f, 100f, 0f);
+            for (int i = 0; i < 28; i++)
+                for (int j = 0; j < 24; j++)
+                {
+                    float x0 = (part % 2 == 0 ? -14f : 0f) + i * Step, z0 = (part < 2 ? -12f : 0f) + j * Step;
+                    float cx = x0 + Step * 0.5f, cz = z0 + Step * 0.5f;
+                    if (cx * cx / (A * A) + cz * cz / (B * B) > 1.4f) continue;
+                    Vector3 a = Ground(x0, z0), b = Ground(x0 + Step, z0), c = Ground(x0 + Step, z0 + Step), d = Ground(x0, z0 + Step);
+                    Face(tri, a, b, c, up);
+                    Face(tri, a, c, d, up);
+                }
+        }
+
+        static List<Vector2> FloorUV(List<Vector3> tri)
+        {
+            var uv = new List<Vector2>();
+            foreach (var p in tri) uv.Add(new Vector2(p.x, p.z) / Tile);
+            return uv;
+        }
+
+        /// En drypsten rulles ud fra sin egen facon, saa den faar samme klippe som vaeggen.
+        static List<Vector2> SpikeUV(int sides, float shaft)
+        {
+            var uv = new List<Vector2>();
+            foreach (var p in SpikeTri(sides, shaft))
+            {
+                float a = Mathf.Repeat(Mathf.Atan2(p.z, p.x) / (Mathf.PI * 2f), 1f);
+                int side = uv.Count / 3;                       // kun rigtigt for kegler: en trekant pr. side
+                if (p.y > 0.99f) a = (side + 0.5f) / sides;
+                else if (side == sides - 1 && a < 0.5f / sides) a = 1f;
+                uv.Add(new Vector2(a * 0.35f, p.y * 0.4f));
+            }
+            return uv;
+        }
+
         static void Rock(Transform root)
         {
             var rock = Child(root, "Klippe", Vector3.zero);
@@ -250,41 +549,21 @@ namespace HKI.Setup
             var ground = Mat("Hule gulv", new Color(0.30f, 0.33f, 0.40f), 0.18f, 0f);
 
             // Delt i otte og fire stykker: hvert objekt kan kun lyses op af otte lamper
-            const int U = 96, V = 26, Parts = 8;
-            var middle = new Vector3(0f, 2f, 0f);
-            for (int part = 0; part < Parts; part++)
+            for (int part = 0; part < WallParts; part++)
             {
-                var tri = new List<Vector3>();
-                for (int u = part * U / Parts; u < (part + 1) * U / Parts; u++)
-                    for (int v = 0; v < V; v++)
-                    {
-                        float u0 = (u % U) / (float)U, u1 = ((u + 1) % U) / (float)U, v0 = v / (float)V, v1 = (v + 1) / (float)V;
-                        Vector3 a = Shell(u0, v0), b = Shell(u1, v0), c = Shell(u1, v1), d = Shell(u0, v1);
-                        Face(tri, a, b, c, middle);
-                        if (v < V - 1) Face(tri, a, c, d, middle);
-                    }
-                Slab(rock, "Vaeg " + (part + 1), tri, wall);
+                var tri = new List<Vector3>(); var uv = new List<Vector2>();
+                Wall(part, tri, uv);
+                Slab(rock, "Vaeg " + (part + 1), tri, uv, wall);
             }
-            const float Step = 0.5f;
             for (int part = 0; part < 4; part++)
             {
                 var tri = new List<Vector3>();
-                var up = new Vector3(0f, 100f, 0f);
-                for (int i = 0; i < 28; i++)
-                    for (int j = 0; j < 24; j++)
-                    {
-                        float x0 = (part % 2 == 0 ? -14f : 0f) + i * Step, z0 = (part < 2 ? -12f : 0f) + j * Step;
-                        float cx = x0 + Step * 0.5f, cz = z0 + Step * 0.5f;
-                        if (cx * cx / (A * A) + cz * cz / (B * B) > 1.4f) continue;
-                        Vector3 a = Ground(x0, z0), b = Ground(x0 + Step, z0), c = Ground(x0 + Step, z0 + Step), d = Ground(x0, z0 + Step);
-                        Face(tri, a, b, c, up);
-                        Face(tri, a, c, d, up);
-                    }
-                Slab(rock, "Gulv " + (part + 1), tri, ground);
+                Floor(part, tri);
+                Slab(rock, "Gulv " + (part + 1), tri, FloorUV(tri), ground);
             }
 
             // Drypsten fra loftet og op af gulvet langs vaeggen
-            var cone = Spike("Drypsten", 7, 0f);
+            var cone = Keep("Drypsten", SpikeTri(7, 0f), SpikeUV(7, 0f));
             for (int i = 0; i < 34; i++)
             {
                 var at = Shell(Next(0f, 1f), Next(0.42f, 0.97f));
@@ -310,9 +589,9 @@ namespace HKI.Setup
             else { tri.Add(c); tri.Add(b); }
         }
 
-        static void Slab(Transform parent, string name, List<Vector3> tri, Material mat)
+        static void Slab(Transform parent, string name, List<Vector3> tri, List<Vector2> uv, Material mat)
         {
-            var mesh = Keep(name, tri);
+            var mesh = Keep(name, tri, uv);
             var t = Child(parent, name, Vector3.zero);
             t.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = t.gameObject.AddComponent<MeshRenderer>();
@@ -322,7 +601,7 @@ namespace HKI.Setup
         }
 
         /// Flade trekanter med hver sin normal. Det giver det kantede klippe-look.
-        static Mesh Keep(string name, List<Vector3> tri)
+        static Mesh Keep(string name, List<Vector3> tri, List<Vector2> uv = null)
         {
             var path = Folder + "/" + name + ".asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -334,6 +613,7 @@ namespace HKI.Setup
             mesh.vertices = tri.ToArray();
             mesh.triangles = index;
             mesh.RecalculateNormals();
+            if (uv != null) { mesh.uv = uv.ToArray(); mesh.RecalculateTangents(); }
             mesh.RecalculateBounds();
             if (made) AssetDatabase.CreateAsset(mesh, path);
             else EditorUtility.SetDirty(mesh);
@@ -341,7 +621,9 @@ namespace HKI.Setup
         }
 
         /// En kegle (skaft = 0) eller en krystal: hoejde 1, bredde 1, bunden i nulpunktet.
-        static Mesh Spike(string name, int sides, float shaft)
+        static Mesh Spike(string name, int sides, float shaft) { return Keep(name, SpikeTri(sides, shaft)); }
+
+        static List<Vector3> SpikeTri(int sides, float shaft)
         {
             var tri = new List<Vector3>();
             for (int i = 0; i < sides; i++)
@@ -355,7 +637,7 @@ namespace HKI.Setup
                 if (shaft > 0f) { Face(tri, p, q, q1, outside); Face(tri, p, q1, p1, outside); Face(tri, p1, q1, top, outside); }
                 else Face(tri, p, q, top, outside);
             }
-            return Keep(name, tri);
+            return tri;
         }
 
         static Transform Solo(Transform parent, string name, Mesh mesh, Material mat, Vector3 at, Vector3 size)

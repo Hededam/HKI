@@ -825,5 +825,8 @@ studiet røres. Kan bygges igen: alt under `TroldeHulen` laves om, `Elevernes ti
 - **Podier:** syv til store ting. **Saet valgte modeller paa podierne** skalerer til 2,1 m. Navn og elev rettes på `TroldeTing`.
 - **Alle svampe** er fra Mads' `Svamp.fbx` (Vegitation 1-6) med hans tre teksturer, som også lyser. Aksels bro går over åen.
 - **Syngesvampene** (seks langs åen) spiller en femtoneskala, når man rører dem eller går helt hen til dem. `TroldeHule.cs`.
+- **Byg den ikke igen uden at spørge:** Mads har selv flyttet svampene i scenen (2. jan 2027), og det forsvinder ved en ny bygning.
+- **UV-map:** `Giv klippen UV-map` retter kun mesh-filerne, ikke scenen. 1 UV = ca. 4,3 m. Væggen gentager 16 gange rundt, så brug hele tal i Tiling X.
+- **Troldekrystallen** (`TroldeKrystal.cs`, menuen `Saet krystallen ind`): løftes den af soklen, skifter hele scenen til `Traadnet.mat`, til den sættes tilbage. Eget rod-objekt `Krystalsokkel`. Undtagelser står i `beholder`, og skilte bliver altid. Traadnet bruger en geometry shader: PCVR, ikke Quest alene.
 - Klippen er lavet i koden (`Shell` og `FloorY`), delt i 8 + 4 stykker, fordi et objekt højst får 8 lamper i PCVR.
 - Stemningen (mørke, tåge, ildfluer) kan skrues på `TroldeHule` i Inspector.
