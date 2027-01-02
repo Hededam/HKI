@@ -13,6 +13,8 @@ using UnityEngine.Video;
 public class TroldeStudie : MonoBehaviour
 {
     public Transform standPoint;
+    [Tooltip("Her lander man, naar man kommer tilbage gennem troldespejlet")]
+    public Transform spejlPlads;
     public SnapZone anmelderbord;
 
     [Header("ON AIR")]
@@ -91,7 +93,8 @@ public class TroldeStudie : MonoBehaviour
         // Vent til den forrige scene er helt vaek
         yield return null;
         yield return null;
-        if (SwarmPlayer.Place(standPoint) == null)
+        bool mirror = TroldeSpejl.HentFra() != null && spejlPlads != null;
+        if (SwarmPlayer.Place(mirror ? spejlPlads : standPoint) == null)
             Debug.LogWarning("[TroldeStudiet] Ingen VR-spiller. Brug Tools -> AI -> TroldeStudiet -> Proev nu.");
         playerXp = FindAnyObjectByType<PlayerXp>();
         ambience.Apply(true);

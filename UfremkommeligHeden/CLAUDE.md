@@ -27,6 +27,7 @@ og skriver sit navn på et scorebord.
 | `RollMyBall` | En kugle triller på en kæmpe drejende torus, samler mønter og undgår træer og huse |
 | `EdderkoppeLand` | Arbejde med fobier, justerbart antal edderkopper |
 | `TroldeStudiet` | Tv-studie, omdrejningspunkt for skoleårets elevprojekt: elevernes ting på hylder, der kan anmeldes |
+| `TroldeHulen` | Hulen bag troldespejlet i `TroldeStudiet`: svampe, lysende å og podier til elevernes store ting |
 | `Himlen` | Scorebord når Tid eller Live rammer nul |
 
 **Konsekvens for al rådgivning:** scenerne er *bevidst* forskellige i stil,
@@ -813,3 +814,16 @@ i Build Settings. **Proev nu** starter den. Vejen ind er en portal og en knap p�
 `Assets/Prefabs/Roegsky.prefab` (`Roegsky.cs`) lægges i `SpawnOnDeath` på en `Damageable` og finder selv størrelsen. Bruges af de tre
 billedrammer (4), (5) og (6) i `TutorialScenen`. De spawnede før en `TeleportDestination`, men en tom plads i
 `ActivateGameObjectsOnDeath` standsede koden med en fejl, så det aldrig skete.
+
+## TroldeHulen (første version, 1. jan 2027 - uafprøvet i Unity)
+
+Hulen bag Patriks runde spejl. **Tools → AI → TroldeHulen → Byg hulen, og aabn spejlet** (`TroldeHuleBuilder.cs`, log i
+`.ai/troldehulen.txt`) laver scenen, lægger den i Build Settings og sætter en portal på spejlet i `TroldeStudiet`. Intet andet i
+studiet røres. Kan bygges igen: alt under `TroldeHulen` laves om, `Elevernes ting` bevares.
+
+- **Portalen** er `TroldeSpejl.cs` (felt `til` = scenenavn). Det man holder, kommer med. Brug den også til elevernes egne verdener.
+- **Podier:** syv til store ting. **Saet valgte modeller paa podierne** skalerer til 2,1 m. Navn og elev rettes på `TroldeTing`.
+- **Alle svampe** er fra Mads' `Svamp.fbx` (Vegitation 1-6) med hans tre teksturer, som også lyser. Aksels bro går over åen.
+- **Syngesvampene** (seks langs åen) spiller en femtoneskala, når man rører dem eller går helt hen til dem. `TroldeHule.cs`.
+- Klippen er lavet i koden (`Shell` og `FloorY`), delt i 8 + 4 stykker, fordi et objekt højst får 8 lamper i PCVR.
+- Stemningen (mørke, tåge, ildfluer) kan skrues på `TroldeHule` i Inspector.

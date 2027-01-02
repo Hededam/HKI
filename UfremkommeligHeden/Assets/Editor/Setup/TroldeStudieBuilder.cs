@@ -25,7 +25,7 @@ namespace HKI.Setup
         const string RootName = "TroldeStudiet";
         const string StudentRoot = "Elevernes ting";
         const string Mine = "Assets/Models/TroldeStudiet/";
-        const string Hede = "Assets/Models/Hede-modeller/";
+        internal const string Hede = "Assets/Models/Hede-modeller/";
         const string Film = "Assets/Film/MY ANIMATIONS 2.0.mp4";
         const string Menu = "Tools/AI/TroldeStudiet/";
         const float Stage = 0.12f;          // scenegulvets hoejde
@@ -33,7 +33,7 @@ namespace HKI.Setup
         const int Columns = 4;              // pladser pr. hylde, to hylder pr. hjoerne
         const int MaxTriangles = 60000;
 
-        static StringBuilder log;
+        internal static StringBuilder log;
 
         // ---------------------------------------------------------------
         // Menu
@@ -54,7 +54,7 @@ namespace HKI.Setup
                 BuildIn(scene);
                 EditorSceneManager.MarkSceneDirty(scene);
                 if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new Exception("Scenen kunne ikke gemmes");
-                InBuild();
+                InBuild(ScenePath);
                 AssetDatabase.SaveAssets();
                 log.AppendLine("FAERDIG - scenen er gemt.");
                 Debug.Log("[TroldeStudiet] Studiet er bygget. Koer Tools -> AI -> TroldeStudiet -> Proev nu.");
@@ -102,18 +102,18 @@ namespace HKI.Setup
         }
 
         [MenuItem(Menu + "Saet valgte modeller paa hylden/Fantasy", false, 360)]
-        static void AddFantasy() { Add("Fantasy"); }
+        internal static void AddFantasy() { Add("Fantasy"); }
         [MenuItem(Menu + "Saet valgte modeller paa hylden/Film og monstre", false, 361)]
-        static void AddFilm() { Add("Film og monstre"); }
+        internal static void AddFilm() { Add("Film og monstre"); }
         [MenuItem(Menu + "Saet valgte modeller paa hylden/Spil", false, 362)]
-        static void AddGames() { Add("Spil"); }
+        internal static void AddGames() { Add("Spil"); }
         [MenuItem(Menu + "Saet valgte modeller paa hylden/Rummet", false, 363)]
-        static void AddSpace() { Add("Rummet"); }
+        internal static void AddSpace() { Add("Rummet"); }
         [MenuItem(Menu + "Saet valgte modeller paa hylden/Tegneserier", false, 364)]
-        static void AddComics() { Add("Tegneserier"); }
+        internal static void AddComics() { Add("Tegneserier"); }
 
         /// Elevernes vej ind: vaelg modeller i Project-vinduet, vaelg et hjoerne i menuen.
-        static void Add(string corner)
+        internal static void Add(string corner)
         {
             if (Playing()) return;
             var scene = SceneManager.GetActiveScene();
@@ -156,7 +156,7 @@ namespace HKI.Setup
                 + "Ret navn, elev og film under TroldeTing i Inspector, og gem med Ctrl+S.\n\n" + log, "OK");
         }
 
-        static bool Playing()
+        internal static bool Playing()
         {
             if (!EditorApplication.isPlayingOrWillChangePlaymode) return false;
             EditorUtility.DisplayDialog("TroldeStudiet", "Stop Play foerst.", "OK");
@@ -166,7 +166,7 @@ namespace HKI.Setup
         // ---------------------------------------------------------------
         // Studiet. Hele rummet er 14 x 12 meter. Scenen er mod +Z.
 
-        static void BuildIn(Scene scene)
+        internal static void BuildIn(Scene scene)
         {
             foreach (var go in scene.GetRootGameObjects())
                 if (go.name == RootName) Object.DestroyImmediate(go);
@@ -230,7 +230,7 @@ namespace HKI.Setup
             EditorUtility.SetDirty(studio);
         }
 
-        static void Examples(Transform holder, Dictionary<string, TroldePlads> places)
+        internal static void Examples(Transform holder, Dictionary<string, TroldePlads> places)
         {
             Action<string, string, float, float, string, string, string> put = (place, path, size, yaw, title, maker, line) =>
             {
@@ -250,7 +250,7 @@ namespace HKI.Setup
             put("Rummet 7", Mine + "Rumskib roed.fbx", 0.6f, 0f, "Det r\u00f8de rumskib", "Hede", "Jeg er rejst med det. Der er ikke toilet.");
         }
 
-        static void Room(Transform root)
+        internal static void Room(Transform root)
         {
             var floor = Mat("Gulv", new Color(0.22f, 0.2f, 0.27f), 0.55f, 0f);
             var wall = Mat("Vaeg", new Color(0.27f, 0.21f, 0.37f), 0.1f, 0f);
@@ -278,7 +278,7 @@ namespace HKI.Setup
             curtain.AddComponent<MeshRenderer>().sharedMaterial = Mat("Gardin", new Color(0.5f, 0.05f, 0.15f), 0.25f, 0f);
         }
 
-        static void Screen(Transform root, TroldeStudie studio)
+        internal static void Screen(Transform root, TroldeStudie studio)
         {
             var black = Mat("Sort plast", new Color(0.03f, 0.03f, 0.035f), 0.5f, 0f);
             var t = Child(root, "Storskaerm", new Vector3(1.3f, 2.7f, 5.6f));
@@ -301,7 +301,7 @@ namespace HKI.Setup
             studio.onAirTekst = Text(air, "Tekst", new Vector3(0f, 0f, -0.05f), 0f, 3f, new Vector2(1.4f, 0.5f), "ON AIR");
         }
 
-        static void HostDesk(Transform root, TroldeStudie studio)
+        internal static void HostDesk(Transform root, TroldeStudie studio)
         {
             var wood = Mat("Bordplade", new Color(0.42f, 0.25f, 0.13f), 0.6f, 0f);
             var front = Mat("Bordfront", new Color(0.14f, 0.07f, 0.24f), 0.4f, 0f);
@@ -350,7 +350,7 @@ namespace HKI.Setup
             Text(stand, "Skilt", new Vector3(0f, 0.72f, -0.22f), 0f, 0.9f, new Vector2(0.4f, 0.4f), "\u00c5rets\nGuldtrold\n<size=70%>Hvem vinder?</size>");
         }
 
-        static void Guests(Transform root)
+        internal static void Guests(Transform root)
         {
             var corner = Child(root, "Gaestesofa", new Vector3(0f, Stage, 0f));
             Solid(Put(corner, "Sofa", Mine + "Sofa.fbx", new Vector3(3.3f, 0f, 3.3f), -50f, 0.79f, 0f));
@@ -365,7 +365,7 @@ namespace HKI.Setup
         }
 
         /// Hvert kort faar sin egen vaert med skala 1, collider, Rigidbody og Grabbable.
-        static int Cards(Transform deck)
+        internal static int Cards(Transform deck)
         {
             var suits = new[] { "Hjerter", "Roder", "Kl\u00f8r", "Spar", "Joker" };
             var nice = new[] { "Hjerter", "Ruder", "Kl\u00f8r", "Spar", "Joker" };
@@ -462,7 +462,7 @@ namespace HKI.Setup
             EditorUtility.DisplayDialog("TroldeStudiet", answer, "OK");
         }
 
-        static void Treasures(Transform root, TroldeStudie studio, Dictionary<string, TroldePlads> places)
+        internal static void Treasures(Transform root, TroldeStudie studio, Dictionary<string, TroldePlads> places)
         {
             var old = root.Find("Troldespejlet");
             if (old != null) old.gameObject.SetActive(false);
@@ -512,25 +512,82 @@ namespace HKI.Setup
             put("Rummet 5", Loot + "Low Poly MechAlexander .fbx", 0.75f, 0f, "Mech", "Alexander", "S\u00e5dan en skulle jeg have haft til at b\u00e6re min bro.");
         }
 
-        /// Patriks runde ramme. Linsen sidder 1,635 m oppe, naar modellen er 3 m hoej.
-        static void Mirror(Transform parent, TroldeStudie studio)
+        /// Patriks runde ramme er troldespejlet. Man gaar igennem det til TroldeHulen.
+        internal static void Mirror(Transform parent, TroldeStudie studio)
         {
-            var t = Child(parent, "Troldespejlet (Patrik)", new Vector3(-4.65f, Stage, 4.75f));
+            studio.spejl = Frame(parent, "Troldespejlet (Patrik)", new Vector3(-4.65f, Stage, 4.75f), 0f, "TroldeHulen", MirrorText);
+            studio.spejlPlads = ArriveAt(studio.transform, studio.spejl.transform.parent);
+        }
+
+        const string MirrorText = "Noget r\u00f8rer sig\nderinde ...\n\n<size=70%>G\u00e5 ind,\nhvis du t\u00f8r</size>";
+
+        /// Et spejl man kan gaa igennem. Linsen sidder 1,635 m oppe, naar modellen er 3 m hoej. Forsiden er -Z.
+        internal static Renderer Frame(Transform parent, string name, Vector3 at, float yaw, string target, string text)
+        {
+            var t = Child(parent, name, at);
             var frame = Put(t, "Ramme", Loot + "Patrik/teleport stone cirkel2.fbx", Vector3.zero, -90f, 3f, 0f);
             if (frame != null)
                 foreach (var mf in frame.GetComponentsInChildren<MeshFilter>(true))
                     if (mf.sharedMesh != null) mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
-
             var glass = Mat("Spejlglas", new Color(0.35f, 0.3f, 0.6f), 0.95f, 0.5f);
             glass.SetFloat("_Metallic", 0.9f);
             var lens = Shape(PrimitiveType.Sphere, "Glas", t, new Vector3(0f, 1.635f, 0.365f), new Vector3(2.62f, 2.62f, 0.1f), glass, false);
             NoShadow(lens);
-            studio.spejl = lens.GetComponent<Renderer>();
-            Text(t, "Gaade", new Vector3(0f, 1.75f, 0.29f), 0f, 1.5f, new Vector2(1.5f, 1.2f),
-                 "<alpha=#AA>Noget r\u00f8rer sig\nderinde ...\n\n<size=70%>Snart kan du\ng\u00e5 igennem</size>");
+            Text(t, "Gaade", new Vector3(0f, 1.75f, 0.29f), 0f, 1.5f, new Vector2(1.5f, 1.2f), "");
+            OpenMirror(t, target, text);
+            t.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            return lens.GetComponent<Renderer>();
         }
 
-        static void Paint(Transform t, Material mat)
+        /// Goer et spejl til en vej ud af scenen.
+        internal static void OpenMirror(Transform mirror, string target, string text)
+        {
+            var old = mirror.Find("Portal");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var gate = Child(mirror, "Portal", new Vector3(0f, 1.3f, -0.1f));
+            var box = gate.gameObject.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(1.9f, 2.5f, 1f);
+            gate.gameObject.AddComponent<TroldeSpejl>().til = target;
+            var sign = mirror.Find("Gaade");
+            var words = sign != null ? sign.GetComponentInChildren<TMP_Text>(true) : null;
+            if (words != null) { words.text = text; EditorUtility.SetDirty(words); }
+        }
+
+        /// Der hvor man staar, naar man kommer tilbage ud af spejlet.
+        static Transform ArriveAt(Transform studio, Transform mirror)
+        {
+            var old = studio.Find("Spillerplads ved spejlet");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var t = Child(studio, "Spillerplads ved spejlet", Vector3.zero);
+            t.position = mirror.position - mirror.rotation * Vector3.forward * 1.9f;
+            t.rotation = mirror.rotation * Quaternion.Euler(0f, 180f, 0f);
+            return t;
+        }
+
+        /// Aabner spejlet i den scene, der allerede staar. Kaldes af TroldeHuleBuilder.
+        internal static bool OpenMirrorInStudio()
+        {
+            if (!File.Exists(ScenePath)) return false;
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            foreach (var go in scene.GetRootGameObjects())
+            {
+                var studio = go.GetComponentInChildren<TroldeStudie>(true);
+                if (studio == null) continue;
+                foreach (var t in go.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name != "Troldespejlet (Patrik)") continue;
+                    OpenMirror(t, "TroldeHulen", MirrorText);
+                    studio.spejlPlads = ArriveAt(studio.transform, t);
+                    EditorUtility.SetDirty(studio);
+                    EditorSceneManager.MarkSceneDirty(scene);
+                    return EditorSceneManager.SaveScene(scene, ScenePath);
+                }
+            }
+            return false;
+        }
+
+        internal static void Paint(Transform t, Material mat)
         {
             if (t == null) return;
             foreach (var r in t.GetComponentsInChildren<Renderer>(true))
@@ -542,7 +599,7 @@ namespace HKI.Setup
             }
         }
 
-        static void Technique(Transform root, TroldeStudie studio)
+        internal static void Technique(Transform root, TroldeStudie studio)
         {
             var black = Mat("Sort plast", new Color(0.03f, 0.03f, 0.035f), 0.5f, 0f);
             var steel = Mat("Staal", new Color(0.35f, 0.36f, 0.4f), 0.55f, 0f);
@@ -560,7 +617,7 @@ namespace HKI.Setup
             Solid(Put(root, "Vaabenstativ", Mine + "Vaabenstativ.fbx", new Vector3(-2.05f, 0f, -5.6f), 90f, 1.26f, 0f));
         }
 
-        static void TvCamera(Transform root, TroldeStudie studio, Vector3 at, Vector3 look, Material black, Material steel, Material lens)
+        internal static void TvCamera(Transform root, TroldeStudie studio, Vector3 at, Vector3 look, Material black, Material steel, Material lens)
         {
             var t = Child(root, "Tv-kamera", at);
             t.localRotation = Quaternion.LookRotation(new Vector3(look.x - at.x, 0f, look.z - at.z));
@@ -587,7 +644,7 @@ namespace HKI.Setup
             studio.lamper.Add(lamp.GetComponent<Renderer>());
         }
 
-        static void Lights(Transform root)
+        internal static void Lights(Transform root)
         {
             var rig = Child(root, "Lysrig", Vector3.zero);
             var steel = Mat("Staal", new Color(0.35f, 0.36f, 0.4f), 0.55f, 0f);
@@ -612,7 +669,7 @@ namespace HKI.Setup
             fill.shadows = LightShadows.None;
         }
 
-        static void Spot(Transform rig, Material mat, Vector3 at, Vector3 to, Color color, float power, float angle, bool shadows)
+        internal static void Spot(Transform rig, Material mat, Vector3 at, Vector3 to, Color color, float power, float angle, bool shadows)
         {
             var light = Fixture(rig, mat, at, to).gameObject.AddComponent<Light>();
             light.type = LightType.Spot;
@@ -624,7 +681,7 @@ namespace HKI.Setup
             light.shadows = shadows ? LightShadows.Soft : LightShadows.None;
         }
 
-        static Transform Fixture(Transform rig, Material mat, Vector3 at, Vector3 to)
+        internal static Transform Fixture(Transform rig, Material mat, Vector3 at, Vector3 to)
         {
             var t = Child(rig, "Projektoer", at);
             t.localRotation = Quaternion.LookRotation(to - at);
@@ -635,7 +692,7 @@ namespace HKI.Setup
         }
 
         // Et hjoerne: farvet bagvaeg, skilt, lys og to hylder. Lokalt vender +Z ind i vaeggen.
-        static void Corner(Transform root, Dictionary<string, TroldePlads> places, string name, Vector3 at, float yaw, Color color,
+        internal static void Corner(Transform root, Dictionary<string, TroldePlads> places, string name, Vector3 at, float yaw, Color color,
                            string lower, string upper)
         {
             var t = Child(root, "Hjoerne: " + name, at);
@@ -680,7 +737,7 @@ namespace HKI.Setup
             }
         }
 
-        static void Posters(Transform root)
+        internal static void Posters(Transform root)
         {
             Poster(root, new Vector3(-6.96f, 2.1f, 0.65f), -90f, new Color(0.5f, 0.07f, 0.06f), "T\u00c5GEN FRA\nK\u00c6LDER 3", "Den kom for at blive");
             Poster(root, new Vector3(6.96f, 3.3f, 0.65f), 90f, new Color(0.05f, 0.2f, 0.45f), "PLANETEN\nDER NYSTE", "I biografen til sommer");
@@ -688,7 +745,7 @@ namespace HKI.Setup
             Poster(root, new Vector3(6.3f, 2.2f, -5.96f), 180f, new Color(0.25f, 0.06f, 0.4f), "RIDDEREN\nUDEN HEST", "Et eventyr til fods");
         }
 
-        static void Poster(Transform root, Vector3 at, float yaw, Color color, string title, string line)
+        internal static void Poster(Transform root, Vector3 at, float yaw, Color color, string title, string line)
         {
             var t = Child(root, "Plakat", at);
             t.localRotation = Quaternion.Euler(0f, yaw, 0f);
@@ -698,7 +755,7 @@ namespace HKI.Setup
             Text(t, "Linje", new Vector3(0f, -0.42f, -0.02f), 0f, 0.7f, new Vector2(0.72f, 0.24f), line);
         }
 
-        static void Arcade(Transform root, Vector3 at, float yaw)
+        internal static void Arcade(Transform root, Vector3 at, float yaw)
         {
             var t = Child(root, "Arkadeautomat", at);
             t.localRotation = Quaternion.Euler(0f, yaw, 0f);
@@ -719,7 +776,7 @@ namespace HKI.Setup
                 Shape(PrimitiveType.Cylinder, "Knap", t, new Vector3(0.05f + i * 0.1f, 1.01f, -0.15f), new Vector3(0.06f, 0.012f, 0.06f), top, false);
         }
 
-        static void Planets(Transform root, TroldeStudie studio)
+        internal static void Planets(Transform root, TroldeStudie studio)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(Hede + "Planets Small/LP Planet final-2018To2024Edit.fbx");
             if (asset == null) { log.AppendLine("  sprunget over planeterne: findes ikke her"); return; }
@@ -751,7 +808,7 @@ namespace HKI.Setup
 
         /// Samme opsaetning som soklerne i GalleriBygger: zonen er selv gribbar og
         /// laegger tingen i haanden (SnapZoneUdtag).
-        static SnapZone Zone(Transform parent, string name, Vector3 at, float reach)
+        internal static SnapZone Zone(Transform parent, string name, Vector3 at, float reach)
         {
             var t = Child(parent, name, at);
             var box = t.gameObject.AddComponent<BoxCollider>();
@@ -773,7 +830,7 @@ namespace HKI.Setup
             return zone;
         }
 
-        static TroldeTing Thing(Transform parent, string path, TroldePlads place, float size, float yaw, string title, string maker, string line)
+        internal static TroldeTing Thing(Transform parent, string path, TroldePlads place, float size, float yaw, string title, string maker, string line)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (asset == null) { log.AppendLine("  sprunget over " + title + ": findes ikke her"); return null; }
@@ -812,7 +869,7 @@ namespace HKI.Setup
             return thing;
         }
 
-        static void Link(TroldeTing thing, TroldePlads place)
+        internal static void Link(TroldeTing thing, TroldePlads place)
         {
             thing.plads = place.name;
             thing.transform.SetPositionAndRotation(place.transform.position, place.transform.rotation);
@@ -822,7 +879,7 @@ namespace HKI.Setup
             EditorUtility.SetDirty(thing);
         }
 
-        static Transform Students(Scene scene)
+        internal static Transform Students(Scene scene)
         {
             foreach (var go in scene.GetRootGameObjects())
                 if (go.name == StudentRoot) return go.transform;
@@ -832,7 +889,7 @@ namespace HKI.Setup
         }
 
         /// Stiller en model med midten og bunden paa 'at'. Giv hoejde, bredde eller stoerste maal.
-        static Transform Put(Transform parent, string name, string path, Vector3 at, float yaw, float height, float width, float largest = 0f)
+        internal static Transform Put(Transform parent, string name, string path, Vector3 at, float yaw, float height, float width, float largest = 0f)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (asset == null) { log.AppendLine("  MANGLER " + path); return null; }
@@ -863,7 +920,7 @@ namespace HKI.Setup
 
         /// Modeller fra Blender kan have kamera og lamper med indeni. Et ekstra kamera tegner hele
         /// scenen en gang til i hvert billede og kan faa headsettet til at hakke eller fryse.
-        static int Quiet(Transform t)
+        internal static int Quiet(Transform t)
         {
             int n = 0;
             foreach (var b in t.GetComponentsInChildren<Behaviour>(true))
@@ -898,7 +955,7 @@ namespace HKI.Setup
                 + shadows + " smaa dele kaster ikke laengere skygge.\n\nScenen er gemt.", "OK");
         }
 
-        static int Shadowless(Transform t)
+        internal static int Shadowless(Transform t)
         {
             int n = 0;
             foreach (var r in t.GetComponentsInChildren<Renderer>(true))
@@ -911,7 +968,7 @@ namespace HKI.Setup
             return n;
         }
 
-        static void Solid(Transform t)
+        internal static void Solid(Transform t)
         {
             if (t == null) return;
             foreach (var mf in t.GetComponentsInChildren<MeshFilter>(true))
@@ -920,7 +977,7 @@ namespace HKI.Setup
         }
 
         /// Gamle materialer bliver lyseroede i URP. De faar et nyt i samme farve.
-        static void Repaint(GameObject model)
+        internal static void Repaint(GameObject model)
         {
             foreach (var r in model.GetComponentsInChildren<Renderer>(true))
             {
@@ -944,7 +1001,7 @@ namespace HKI.Setup
             }
         }
 
-        static void Portal(Transform root, Vector3 at)
+        internal static void Portal(Transform root, Vector3 at)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Portal 2021 plus.prefab");
             if (prefab == null) { log.AppendLine("  MANGLER Portal 2021 plus.prefab - ingen vej hjem"); return; }
@@ -977,7 +1034,7 @@ namespace HKI.Setup
         // ---------------------------------------------------------------
         // Smaating
 
-        static void InBuild()
+        internal static void InBuild(string ScenePath)
         {
             var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
             foreach (var s in list)
@@ -988,7 +1045,7 @@ namespace HKI.Setup
         }
 
         /// Normal maps skal importeres som normal maps, ellers bliver lyset forkert.
-        static void NormalMaps()
+        internal static void NormalMaps()
         {
             foreach (var id in AssetDatabase.FindAssets("normal t:Texture2D", new[] { Mine + "Textures" }))
             {
@@ -999,7 +1056,7 @@ namespace HKI.Setup
             }
         }
 
-        static Transform Child(Transform parent, string name, Vector3 at)
+        internal static Transform Child(Transform parent, string name, Vector3 at)
         {
             var t = new GameObject(name).transform;
             t.SetParent(parent, false);
@@ -1007,17 +1064,17 @@ namespace HKI.Setup
             return t;
         }
 
-        static GameObject Box(string name, Transform parent, Vector3 at, Vector3 size, Material mat)
+        internal static GameObject Box(string name, Transform parent, Vector3 at, Vector3 size, Material mat)
         {
             return Shape(PrimitiveType.Cube, name, parent, at, size, mat, true);
         }
 
-        static GameObject Deco(string name, Transform parent, Vector3 at, Vector3 size, Material mat)
+        internal static GameObject Deco(string name, Transform parent, Vector3 at, Vector3 size, Material mat)
         {
             return Shape(PrimitiveType.Cube, name, parent, at, size, mat, false);
         }
 
-        static GameObject Shape(PrimitiveType type, string name, Transform parent, Vector3 at, Vector3 size, Material mat, bool solid)
+        internal static GameObject Shape(PrimitiveType type, string name, Transform parent, Vector3 at, Vector3 size, Material mat, bool solid)
         {
             var go = GameObject.CreatePrimitive(type);
             go.name = name;
@@ -1029,11 +1086,11 @@ namespace HKI.Setup
             return go;
         }
 
-        static void NoShadow(GameObject go) { go.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off; }
+        internal static void NoShadow(GameObject go) { go.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off; }
 
         /// Teksten krymper selv, hvis den ikke kan vaere i feltet. Den ligger i en holder, fordi
         /// RectTransform nulstillede x og y, naar pladsen blev sat paa teksten selv (1. jan 2027).
-        static TMP_Text Text(Transform parent, string name, Vector3 at, float yaw, float size, Vector2 field, string text)
+        internal static TMP_Text Text(Transform parent, string name, Vector3 at, float yaw, float size, Vector2 field, string text)
         {
             var holder = Child(parent, name, at);
             holder.localRotation = Quaternion.Euler(0f, yaw, 0f);
@@ -1051,7 +1108,7 @@ namespace HKI.Setup
             return t;
         }
 
-        static Material Mat(string name, Color color, float smooth, float glow)
+        internal static Material Mat(string name, Color color, float smooth, float glow)
         {
             var m = Asset(name, "Universal Render Pipeline/Lit");
             color.a = 1f;
@@ -1067,7 +1124,7 @@ namespace HKI.Setup
             return m;
         }
 
-        static Material ScreenMat()
+        internal static Material ScreenMat()
         {
             var m = Asset("Storskaerm", "Universal Render Pipeline/Unlit");
             m.SetColor("_BaseColor", new Color(0.03f, 0.02f, 0.07f));
@@ -1075,7 +1132,7 @@ namespace HKI.Setup
             return m;
         }
 
-        static Material Asset(string name, string shaderName)
+        internal static Material Asset(string name, string shaderName)
         {
             foreach (var bad in Path.GetInvalidFileNameChars()) name = name.Replace(bad, '_');
             var path = Folder + "/" + name + ".mat";
@@ -1088,7 +1145,7 @@ namespace HKI.Setup
             return m;
         }
 
-        static Mesh Curtain(float width, float height)
+        internal static Mesh Curtain(float width, float height)
         {
             var path = Folder + "/Gardin.asset";
             var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
