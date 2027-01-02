@@ -105,7 +105,7 @@ Material:
     - _SpecularHighlights: 1
     - _SrcBlend: 1
     - _Surface: 0
-    - _WireThickness: 100
+    - _WireThickness: 110
     - _WorkflowMode: 1
     - _ZWrite: 1
     m_Colors:

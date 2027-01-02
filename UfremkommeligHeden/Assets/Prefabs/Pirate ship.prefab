@@ -1,0 +1,280 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8654671426495512113
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1549356631575244188}
+  - component: {fileID: 7188098351504303714}
+  m_Layer: 0
+  m_Name: Pirate ship
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1549356631575244188
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8654671426495512113}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.0000000684522, y: 0.00000008940696, z: -0.99435025, w: -0.10614933}
+  m_LocalPosition: {x: 1.86, y: -12.58, z: -1.82}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4506493651491700784}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!95 &7188098351504303714
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8654671426495512113}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: d83d216a78dc8cb49b9f199fc830f379, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!1001 &4107548271978358747
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1549356631575244188}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_RootOrder
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_LocalScale.x
+      value: 429.5053
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_LocalScale.y
+      value: 429.5052
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_LocalScale.z
+      value: 429.50516
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.58
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.13
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9972974
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.00000009531848
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.0000000055145724
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.07347116
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: -351.573
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      propertyPath: m_Name
+      value: pirate ship
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7263331185818544137}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8906840492594762732}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ffa5ace953eba594e807895a191892b6,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5776110079381753071}
+  m_SourcePrefab: {fileID: 100100000, guid: ffa5ace953eba594e807895a191892b6, type: 3}
+--- !u!1 &3873545061514287754 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: ffa5ace953eba594e807895a191892b6,
+    type: 3}
+  m_PrefabInstance: {fileID: 4107548271978358747}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &7263331185818544137
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3873545061514287754}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.0019596028, y: 0.003772624, z: 0.0017040039}
+  m_Center: {x: 0.00016572325, y: 0.0033773528, z: 0.0029886088}
+--- !u!65 &8906840492594762732
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3873545061514287754}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.0022086555, y: 0.009395169, z: 0.002209405}
+  m_Center: {x: 0.000016938686, y: 0.000018584697, z: 0.001751891}
+--- !u!114 &5776110079381753071
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3873545061514287754}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5cdea428d48e2bb488d33d5f75c39bb9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  BeingHeld: 0
+  GrabButton: 2
+  Grabtype: 2
+  GrabPhysics: 4
+  GrabMechanic: 1
+  GrabSpeed: 15
+  RemoteGrabbable: 0
+  RemoteGrabMechanic: 0
+  RemoteGrabDistance: 2
+  ThrowForceMultiplier: 2
+  ThrowForceMultiplierAngular: 1.5
+  BreakDistance: 0
+  HideHandGraphics: 0
+  ParentToHands: 0
+  ParentHandModel: 1
+  SnapHandModel: 1
+  CanBeDropped: 1
+  CanBeSnappedToSnapZone: 1
+  ForceDisableKinematicOnDrop: 0
+  InstantMovement: 0
+  MakeChildCollidersGrabbable: 0
+  handPoseType: 1
+  SelectedHandPose: {fileID: 0}
+  CustomHandPose: 0
+  SecondaryGrabBehavior: 0
+  TwoHandedPosition: 0
+  TwoHandedPostionLerpAmount: 0.5
+  TwoHandedRotation: 1
+  TwoHandedRotationLerpAmount: 0.5
+  TwoHandedDropBehavior: 0
+  TwoHandedLookVector: 0
+  SecondHandLookSpeed: 40
+  SecondaryGrabbable: {fileID: 0}
+  OtherGrabbableMustBeGrabbed: {fileID: 0}
+  CollisionSpring: 3000
+  CollisionSlerp: 500
+  CollisionLinearMotionX: 2
+  CollisionLinearMotionY: 2
+  CollisionLinearMotionZ: 2
+  CollisionAngularMotionX: 2
+  CollisionAngularMotionY: 2
+  CollisionAngularMotionZ: 2
+  ApplyCorrectiveForce: 1
+  MoveVelocityForce: 3000
+  MoveAngularVelocityForce: 90
+  LastGrabTime: 0
+  LastDropTime: 0
+  AddControllerVelocityOnDrop: 1
+  collisions: []
+  ActiveGrabPoint: {fileID: 0}
+  SecondaryLookOffset: {x: 0, y: 0, z: 0}
+  SecondaryLookAtTransform: {fileID: 0}
+  LocalOffsetTransform: {fileID: 0}
+  GrabPoints: []
+  UseCustomInspector: 1
+  lastFlickTime: 0
+  FlickForce: 1
+--- !u!4 &4506493651491700784 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ffa5ace953eba594e807895a191892b6,
+    type: 3}
+  m_PrefabInstance: {fileID: 4107548271978358747}
+  m_PrefabAsset: {fileID: 0}
